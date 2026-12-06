@@ -796,6 +796,8 @@ def shortcut_path(where):
 
 
 def has_shortcut(where):
+    if _running_packaged():
+        return False
     try:
         return os.path.exists(shortcut_path(where))
     except Exception:
@@ -804,6 +806,14 @@ def has_shortcut(where):
 
 def set_shortcut(where, want):
     """Create or remove the desktop/startup shortcut. Returns success."""
+    if _running_packaged():
+        # A .lnk cannot reach inside the package's install dir, so a shortcut
+        # made here would be a lie. Store builds start at login via the
+        # manifest's StartupTask (Settings > Apps > Startup) and are pinned
+        # from the Start Menu; say so instead of making a broken shortcut.
+        log("shortcut request ignored: packaged build (use Settings > Apps "
+            "> Startup, or pin from the Start Menu)")
+        return False
     if not getattr(sys, "frozen", False):
         print("(shortcuts are for the installed EXE — running from source)")
         return False

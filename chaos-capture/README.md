@@ -250,6 +250,24 @@ them. A Store package's install folder is read-only, so the packaged build
 keeps those same files — same names, same plain-text formats — in
 `%LOCALAPPDATA%\ChaosCapture` instead (the "better brain" already lived there).
 Your dictionary is still a text file you can open in Notepad from the ⚙ menu.
+Packaged builds also start at login from Settings → Apps → Startup (the
+manifest declares a StartupTask); the in-app desktop/startup toggles decline
+politely in the packaged build, because a shortcut cannot reach inside the
+package's install folder and a shortcut that can't work is worse than none.
+
+**Moving from the loose EXE to the Store build:** the packaged build starts
+with a fresh dictionary and fresh settings, because its state lives in
+`%LOCALAPPDATA%\ChaosCapture`. To carry your words across, copy
+`dictionary.txt` (and, if you like, `capture_settings.json`) from the folder
+next to your old EXE into `%LOCALAPPDATA%\ChaosCapture` — once, by hand, and
+every take after that knows your names again.
+
+**Suggested network-use line for the Store listing** (so the privacy promise
+stays structural on the product page, not just here): *"No account, no
+telemetry. The built-in dictation and read-aloud run entirely on your
+computer. The app uses the internet only if you press one of two buttons on
+purpose: downloading the optional 'better brain' (~180 MB, once), or using
+your own Inworld/ElevenLabs key for cloud voices."*
 
 **Submitting (Ren's button, Ren's account):** reserve the app name in Partner
 Center, copy the assigned `Name` / `Publisher` into the manifest (or pass
