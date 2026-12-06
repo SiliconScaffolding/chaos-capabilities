@@ -3,3 +3,7 @@ dist/
 __pycache__/
 *.spec
 capture_settings.json
+# packaging build outputs
+dist_msix/
+dist_msix_stage/
+packaging/Assets/

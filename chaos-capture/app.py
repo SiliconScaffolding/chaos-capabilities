@@ -71,8 +71,34 @@ MAX_SECONDS = 240
 # .exe (where users can see and edit them), not in the temp unpack dir.
 HERE = (os.path.dirname(sys.executable) if getattr(sys, "frozen", False)
         else os.path.dirname(os.path.abspath(__file__)))
-SETTINGS_PATH = os.path.join(HERE, "capture_settings.json")
-LOG_PATH = os.path.join(HERE, "capture_log.txt")
+
+
+def _running_packaged():
+    """True when running inside an MSIX package (a package identity exists)."""
+    if not getattr(sys, "frozen", False):
+        return False
+    try:
+        import ctypes
+        n = ctypes.c_uint32(0)
+        # 122 = ERROR_INSUFFICIENT_BUFFER: an identity exists and the buffer
+        # (empty) is too small to hold it. Any error return means unpackaged.
+        return ctypes.windll.kernel32.GetCurrentPackageFullNameW(
+            ctypes.byref(n), None) == 122
+    except Exception:
+        return False
+
+
+# Writable state (settings, dictionary, log, scripts) sits next to the exe in
+# the loose build, where users can see and edit it. Inside an MSIX package the
+# install dir is read-only, so packaged builds keep state in per-user app data
+# — the same version-proof home the "better brain" download already uses.
+WRITE_DIR = (os.path.join(os.environ.get("LOCALAPPDATA", HERE), "ChaosCapture")
+             if _running_packaged() else HERE)
+if WRITE_DIR != HERE:
+    os.makedirs(WRITE_DIR, exist_ok=True)
+
+SETTINGS_PATH = os.path.join(WRITE_DIR, "capture_settings.json")
+LOG_PATH = os.path.join(WRITE_DIR, "capture_log.txt")
 
 
 # ---- audio prefs (2026-09-12: "it's too loud to use speech-to-text in there")
@@ -144,7 +170,7 @@ def log(msg):
             f.write(line + "\n")
     except Exception:
         pass
-DICT_PATH = os.path.join(HERE, "dictionary.txt")
+DICT_PATH = os.path.join(WRITE_DIR, "dictionary.txt")
 
 # ---------------------------------------------------------------- engines
 
@@ -719,10 +745,10 @@ Write-Output "installed"
 def setup_bt_refresh():
     """Write the bounce script beside the app, then ask Windows (ONE UAC
     yes) to register it as the promptless helper task. Returns success."""
-    bounce_path = os.path.join(HERE, "bt_refresh.ps1")
+    bounce_path = os.path.join(WRITE_DIR, "bt_refresh.ps1")
     with open(bounce_path, "w", encoding="utf-8-sig") as f:
         f.write(_BT_BOUNCE_PS)
-    inst_path = os.path.join(HERE, "bt_install.ps1")
+    inst_path = os.path.join(WRITE_DIR, "bt_install.ps1")
     with open(inst_path, "w", encoding="utf-8-sig") as f:
         f.write(_BT_INSTALL_PS)
     # -Verb RunAs = the UAC prompt; the inner script registers the task
@@ -2471,7 +2497,7 @@ class App:
         drop someone's hearing aids. Drop a file named cc_cmd.txt next to
         the app containing 'quit' or 'warmoff'; it's honored within a
         second and deleted."""
-        p = os.path.join(HERE, "cc_cmd.txt")
+        p = os.path.join(WRITE_DIR, "cc_cmd.txt")
         try:
             if os.path.exists(p):
                 cmd = open(p, encoding="utf-8").read().strip().lower()
