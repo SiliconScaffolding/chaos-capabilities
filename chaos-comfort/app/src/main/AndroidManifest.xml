@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 🎚️ Chaos Comfort. Why each permission is here, in plain words:
+     MODIFY_AUDIO_SETTINGS .............. lets the app add a sound effect to what the phone plays
+     FOREGROUND_SERVICE (+ SPECIAL_USE) . the "Chaos Comfort is on" notification that keeps it running
+     POST_NOTIFICATIONS ................. so that notification can actually show
+     There is NO internet permission and NO microphone permission. This app cannot hear the room
+     and cannot send anything anywhere. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="Chaos Comfort"
+        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".SoundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a user-chosen loudness limiter and tone shape applied to the phone's own audio output." />
+        </service>
+    </application>
+</manifest>

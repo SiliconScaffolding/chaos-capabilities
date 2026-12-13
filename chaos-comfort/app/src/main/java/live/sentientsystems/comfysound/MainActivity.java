@@ -1,0 +1,321 @@
+package live.sentientsystems.comfysound;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/**
+ * 📱 MainActivity: the one screen.
+ *
+ * Built in code (no layout files) so everything a person can see is in this one file.
+ * Accessibility choices, on purpose:
+ *   - big text and big touch targets (48dp or more) everywhere
+ *   - dark background, high contrast, no colour used as the ONLY signal (every state also has words)
+ *   - nothing moves, nothing flashes, nothing plays a sound by itself
+ *   - every control has words a screen reader can say
+ *   - the status line always says, in a sentence, whether the effect is really on
+ */
+public final class MainActivity extends Activity {
+    private static final int TEAL = Color.rgb(0x2D, 0xD4, 0xBF), PURPLE = Color.rgb(0xC4, 0xB5, 0xFD);
+    private static final int BG = Color.rgb(0x10, 0x12, 0x18), INK = Color.rgb(0xF2, 0xF2, 0xF5), SOFT = Color.rgb(0xB8, 0xBC, 0xC8);
+
+    private Settings s;
+    private TextView status, ceilingLabel, boostLabel;
+    private Switch master, leveler, shape;
+    private Button[] strengthButtons = new Button[3];
+    private boolean loading = false;   // true while we are filling the screen in, so that does not count as a change
+
+    private final BroadcastReceiver stateChanged = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { s = Settings.load(MainActivity.this); fill(); }
+    };
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        s = Settings.load(this);
+        setContentView(build());
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        IntentFilter f = new IntentFilter(SoundService.ACTION_STATE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateChanged, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(stateChanged, f);
+        s = Settings.load(this);
+        fill();
+    }
+
+    @Override protected void onPause() { unregisterReceiver(stateChanged); super.onPause(); }
+
+    // ------------------------------------------------------------------ the screen
+
+    private View build() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(BG);
+        int pad = dp(20);
+        col.setPadding(pad, pad, pad, pad * 2);
+
+        col.addView(text("Chaos Comfort", 28, INK, true));
+        col.addView(text("Makes this phone's own sound easier on your ears. It works on what the phone plays, "
+                + "never on the room around you. It is not a hearing aid and does not treat anything.", 16, SOFT, false));
+
+        master = toggle("Chaos Comfort is on", "Turns everything below on or off.");
+        col.addView(master);
+        status = text("", 18, TEAL, true);
+        status.setPadding(0, dp(8), 0, dp(16));
+        col.addView(status);
+
+        // ---- the ceiling: first, because it is the safety part
+        col.addView(heading("The ceiling"));
+        col.addView(text("Loud sounds are pressed against this limit. It is always on while Chaos Comfort is on. "
+                + "Lower is gentler.", 16, SOFT, false));
+        ceilingLabel = text("", 18, INK, true);
+        col.addView(ceilingLabel);
+        SeekBar ceiling = slider((int) (Leveler.CEILING_MAX_DB - Leveler.CEILING_MIN_DB),
+                "Ceiling. Lower is gentler.");
+        ceiling.setTag("ceiling");
+        col.addView(ceiling);
+        ceiling.setOnSeekBarChangeListener(new Slide() {
+            @Override void moved(int v) { s.ceilingDb = Leveler.CEILING_MIN_DB + v; labelCeiling(); }
+        });
+
+        // ---- the leveler
+        col.addView(heading("Even out loud and quiet"));
+        leveler = toggle("Even things out", "Quiet voices come up and sudden loud things come down, so you are "
+                + "not riding the volume buttons.");
+        col.addView(leveler);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String[] names = {"Gentle", "Medium", "Strong"};
+        for (int i = 0; i < 3; i++) {
+            final int which = i;
+            Button b = new Button(this);
+            b.setText(names[i]);
+            b.setTextSize(17);
+            b.setMinHeight(dp(56));
+            b.setAllCaps(false);
+            b.setOnClickListener(v -> { s.strength = which; changed(); });
+            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            strengthButtons[i] = b;
+        }
+        col.addView(row);
+
+        // ---- the hearing chart
+        col.addView(heading("Shape the tone to your hearing"));
+        shape = toggle("Use my hearing chart", "Turns up the pitches your chart says you hear less well. "
+                + "It changes the tone, not the overall loudness.");
+        col.addView(shape);
+        col.addView(text("Type the numbers from your hearing chart (audiogram), one for each pitch and ear. "
+                + "No chart? Leave them at 0. Earbuds are not calibrated, so treat this as a comfort setting.", 16, SOFT, false));
+        col.addView(chartGrid());
+        boostLabel = text("", 18, INK, true);
+        col.addView(boostLabel);
+        SeekBar boost = slider((int) HearingShape.ABSOLUTE_MAX_BOOST_DB, "The most any pitch may be turned up.");
+        boost.setTag("boost");
+        col.addView(boost);
+        boost.setOnSeekBarChangeListener(new Slide() {
+            @Override void moved(int v) { s.maxBoostDb = v; labelBoost(); }
+        });
+
+        col.addView(text("Not tested yet: whether this reaches Bluetooth hearing aids. If the sound in your "
+                + "hearing aids does not change, that is the phone, not you.", 15, SOFT, false));
+
+        master.setOnCheckedChangeListener((v, on) -> { if (!loading) { s.on = on; changed(); } });
+        leveler.setOnCheckedChangeListener((v, on) -> { if (!loading) { s.levelerOn = on; changed(); } });
+        shape.setOnCheckedChangeListener((v, on) -> { if (!loading) { s.shapeOn = on; changed(); } });
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
+        scroll.addView(col);
+        return scroll;
+    }
+
+    /** Two rows (left ear, right ear) of six number boxes, with the pitch written above each. */
+    private View chartGrid() {
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        String[] ears = {"Left ear", "Right ear"};
+        for (int ear = 0; ear < 2; ear++) {
+            grid.addView(text(ears[ear], 17, PURPLE, true));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < HearingShape.FREQS.length; i++) {
+                final int e = ear, band = i;
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                int hz = HearingShape.FREQS[i];
+                String pitch = hz >= 1000 ? (hz / 1000) + "k" : String.valueOf(hz);
+                TextView top = text(pitch, 14, SOFT, false);
+                top.setGravity(Gravity.CENTER);
+                cell.addView(top);
+                EditText box = new EditText(this);
+                box.setInputType(InputType.TYPE_CLASS_NUMBER);
+                box.setTextSize(18);
+                box.setTextColor(INK);
+                box.setGravity(Gravity.CENTER);
+                box.setMinHeight(dp(52));
+                box.setSelectAllOnFocus(true);
+                box.setContentDescription(ears[ear] + ", " + hz + " hertz, chart number");
+                box.setTag("chart_" + ear + "_" + i);
+                box.addTextChangedListener(new TextWatcher() {
+                    public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
+                    public void onTextChanged(CharSequence a, int b, int c, int d) {}
+                    public void afterTextChanged(Editable t) {
+                        if (loading) return;
+                        int n = 0;
+                        try { n = Integer.parseInt(t.toString().trim()); } catch (NumberFormatException ignored) {}
+                        n = Math.max(0, Math.min(HearingShape.MAX_CHART, n));
+                        if (s.chart[e][band] != n) { s.chart[e][band] = n; changed(); }
+                    }
+                });
+                cell.addView(box);
+                row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            grid.addView(row);
+        }
+        return grid;
+    }
+
+    // ------------------------------------------------------------------ keeping the screen and the truth in step
+
+    /** Something was changed by the person: remember it and ask the service to apply it. */
+    private void changed() {
+        s.save(this);
+        SoundService.requestApply(this);
+        fill();
+    }
+
+    /** Put the saved settings and the REAL state onto the screen. */
+    private void fill() {
+        loading = true;
+        master.setChecked(s.on);
+        leveler.setChecked(s.levelerOn);
+        shape.setChecked(s.shapeOn);
+        for (int i = 0; i < 3; i++) {
+            boolean picked = s.strength == i;
+            strengthButtons[i].setTypeface(null, picked ? Typeface.BOLD : Typeface.NORMAL);
+            strengthButtons[i].setText((picked ? "✓ " : "") + new String[]{"Gentle", "Medium", "Strong"}[i]);
+            strengthButtons[i].setContentDescription(new String[]{"Gentle", "Medium", "Strong"}[i]
+                    + (picked ? ", chosen" : ""));
+        }
+        View root = getWindow().getDecorView();
+        ((SeekBar) root.findViewWithTag("ceiling")).setProgress((int) (s.ceilingDb - Leveler.CEILING_MIN_DB));
+        ((SeekBar) root.findViewWithTag("boost")).setProgress((int) s.maxBoostDb);
+        for (int ear = 0; ear < 2; ear++) {
+            for (int i = 0; i < HearingShape.FREQS.length; i++) {
+                EditText box = root.findViewWithTag("chart_" + ear + "_" + i);
+                String want = String.valueOf(s.chart[ear][i]);
+                if (!box.hasFocus() && !want.equals(box.getText().toString())) box.setText(want);
+            }
+        }
+        labelCeiling();
+        labelBoost();
+        String problem = SoundService.lastProblem();
+        if (problem != null) {
+            status.setTextColor(Color.rgb(0xFF, 0xB4, 0x54));
+            status.setText("Not working: " + problem);
+        } else if (s.on && SoundService.isRunning()) {
+            status.setTextColor(TEAL);
+            status.setText("Working. The ceiling is on.");
+        } else if (s.on) {
+            status.setTextColor(SOFT);
+            status.setText("Starting…");
+        } else {
+            status.setTextColor(SOFT);
+            status.setText("Off. The phone sounds the way it always does.");
+        }
+        loading = false;
+    }
+
+    private void labelCeiling() {
+        int steps = (int) (Leveler.CEILING_MAX_DB - s.ceilingDb);
+        ceilingLabel.setText("Ceiling: " + (int) s.ceilingDb + " dB"
+                + (steps >= 11 ? "  (very gentle)" : steps >= 5 ? "  (gentle)" : "  (near full)"));
+    }
+
+    private void labelBoost() {
+        boostLabel.setText("Turn any pitch up by at most " + (int) s.maxBoostDb + " dB");
+    }
+
+    // ------------------------------------------------------------------ small helpers
+
+    private int dp(int n) { return (int) (n * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private TextView text(String words, int sp, int colour, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(words);
+        t.setTextSize(sp);
+        t.setTextColor(colour);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(0, dp(6), 0, dp(6));
+        return t;
+    }
+
+    private TextView heading(String words) {
+        TextView t = text(words, 22, PURPLE, true);
+        t.setPadding(0, dp(28), 0, dp(4));
+        if (Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
+        return t;
+    }
+
+    private Switch toggle(String words, String whatItDoes) {
+        Switch sw = new Switch(this);
+        sw.setText(words);
+        sw.setTextSize(19);
+        sw.setTextColor(INK);
+        sw.setMinHeight(dp(60));
+        sw.setContentDescription(words + ". " + whatItDoes);
+        return sw;
+    }
+
+    private SeekBar slider(int max, String words) {
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max);
+        bar.setMinimumHeight(dp(56));
+        bar.setPadding(dp(16), dp(16), dp(16), dp(16));
+        bar.setContentDescription(words);
+        return bar;
+    }
+
+    /** A slider listener that only cares about two moments: while moving (relabel) and on release (apply). */
+    private abstract class Slide implements SeekBar.OnSeekBarChangeListener {
+        abstract void moved(int value);
+        // Applied a moment after the last movement, so a finger drag, a screen reader's
+        // "swipe up to adjust" and a keyboard arrow all end the same way: saved and applied.
+        private final Runnable apply = () -> { if (!loading) changed(); };
+        @Override public void onProgressChanged(SeekBar b, int v, boolean fromPerson) {
+            if (!fromPerson || loading) return;
+            moved(v);
+            b.removeCallbacks(apply);
+            b.postDelayed(apply, 200);
+        }
+        @Override public void onStartTrackingTouch(SeekBar b) {}
+        @Override public void onStopTrackingTouch(SeekBar b) {}
+    }
+}

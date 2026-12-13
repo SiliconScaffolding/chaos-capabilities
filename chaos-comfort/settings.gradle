@@ -1,0 +1,10 @@
+// 🎚️ Chaos Comfort (named by Ren, 2026-12-13): a loudness leveler + hearing-chart tone shape for Android.
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "ComfySound"
+include ':app'

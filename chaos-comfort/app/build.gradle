@@ -1,0 +1,44 @@
+// 🐙 Chaos Comfort: plain Java, plain Android, no extra libraries in the app itself.
+// (JUnit is the one dependency, and it is only used by the tests, never shipped.)
+plugins { id 'com.android.application' }
+
+// 🔐 NEVER committed (see .gitignore): keystore.properties → storeFile / storePassword / keyAlias / keyPassword
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'live.sentientsystems.comfysound'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'live.sentientsystems.comfysound'
+        minSdk 28          // Android 9: the first version with the sound effect this app is built on
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+    }
+    signingConfigs {
+        release {
+            if (ks.getProperty('storeFile')) {
+                storeFile file(ks.getProperty('storeFile'))
+                storePassword ks.getProperty('storePassword')
+                keyAlias ks.getProperty('keyAlias')
+                keyPassword ks.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

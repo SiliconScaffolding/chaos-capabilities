@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- placeholder app picture until someone draws a real one: teal bars on deep purple -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2E1065" android:pathData="M0,0h108v108H0z" />
+    <path android:fillColor="#2DD4BF" android:pathData="M30,56h10v22H30z M49,36h10v42H49z M68,48h10v30H68z" />
+    <path android:fillColor="#C4B5FD" android:pathData="M24,28h60v4H24z" />
+</vector>

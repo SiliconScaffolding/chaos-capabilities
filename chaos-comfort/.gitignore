@@ -1,0 +1,9 @@
+# 🔐 never committed: the signing passwords live here
+keystore.properties
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.log
