@@ -43,6 +43,28 @@ public final class Leveler {
     public static float thresholdDb(int strength) { return THRESHOLD_DB[clampStrength(strength)]; }
     public static float ratio(int strength)       { return RATIO[clampStrength(strength)]; }
 
+    /**
+     * 📢 The SPEAKER's thresholds: higher, so loud songs are pulled down less (Ren 2026-12-18 11:42,
+     * phone speaker: "way way too quiet" to bounce around the house). Simulated on the same 40 s clip
+     * with the 5 dB lift: at -25 a loud song stays as loud as with no Comfort at all (-16.6 vs -16.0
+     * RMS), a song 12 dB quieter comes up 5 dB, and nothing clips (peak -0.2). Raising the LIFT
+     * instead brought the crunch back at every ceiling (8 dB: 98+ clipped samples), so the loudness
+     * comes from squeezing less, not from lifting more. Strong stays a bit lower: more even, quieter.
+     */
+    private static final float[] SPEAKER_THRESHOLD_DB = {-25f, -25f, -30f};
+    public static final float SPEAKER_CEILING_DEFAULT_DB = -1f;
+
+    public static float thresholdDb(int strength, Route route) {
+        return route == Route.SPEAKER ? SPEAKER_THRESHOLD_DB[clampStrength(strength)] : thresholdDb(strength);
+    }
+    public static float defaultCeilingDb(Route route) {
+        return route == Route.SPEAKER ? SPEAKER_CEILING_DEFAULT_DB : CEILING_DEFAULT_DB;
+    }
+    public static float makeupDb(int strength, Route route) {
+        float t = thresholdDb(strength, route), r = ratio(strength);
+        return Math.min(MAX_MAKEUP_DB, (-t) * (1f - 1f / r) * 0.5f);
+    }
+
     /** 🎸 Where the bass band ends (Hz). Below this, the leveler squeezes half as hard. */
     public static final float BASS_EDGE_HZ = 200f;
 

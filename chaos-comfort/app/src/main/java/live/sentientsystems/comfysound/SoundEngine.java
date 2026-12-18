@@ -89,9 +89,11 @@ public final class SoundEngine {
             // beat through (the ceiling below still catches anything too loud), 500 ms lets go
             // smoothly instead of pumping, and the bass band squeezes half as hard.
             DynamicsProcessing.Mbc mbc = new DynamicsProcessing.Mbc(true, s.levelerOn, 2);
-            float makeup = s.levelerOn ? Leveler.makeupDb(s.strength) : 0f;
-            mbc.setBand(0, levelerBand(Leveler.BASS_EDGE_HZ, Leveler.bassRatio(s.strength), s.strength, makeup));
-            mbc.setBand(1, levelerBand(20000f, Leveler.ratio(s.strength), s.strength, makeup));
+            // 📢🎧 the speaker and the ears have their own thresholds (Settings.route; Leveler.java)
+            float makeup = s.levelerOn ? Leveler.makeupDb(s.strength, s.route) : 0f;
+            float threshold = Leveler.thresholdDb(s.strength, s.route);
+            mbc.setBand(0, levelerBand(Leveler.BASS_EDGE_HZ, Leveler.bassRatio(s.strength), threshold, makeup));
+            mbc.setBand(1, levelerBand(20000f, Leveler.ratio(s.strength), threshold, makeup));
             dp.setMbcAllChannelsTo(mbc);
 
             // --- station 3: the ceiling. Always on. ---
@@ -118,14 +120,14 @@ public final class SoundEngine {
 
     /** True only when the effect is on AND still ours: "enabled" alone kept saying Working after
      *  another app had quietly taken control (v0.1). */
-    private static DynamicsProcessing.MbcBand levelerBand(float topHz, float ratio, int strength, float makeupDb) {
+    private static DynamicsProcessing.MbcBand levelerBand(float topHz, float ratio, float thresholdDb, float makeupDb) {
         return new DynamicsProcessing.MbcBand(
                 true,
                 topHz,                           // this band covers every pitch up to here
                 50f,                             // attack: how fast it reacts to a loud sound (ms)
                 500f,                            // release: how slowly it lets go again (ms)
                 ratio,
-                Leveler.thresholdDb(strength),
+                thresholdDb,
                 6f,                              // a soft "knee", so the squeeze eases in
                 -90f, 1f,                        // no noise gate, no expander
                 0f,

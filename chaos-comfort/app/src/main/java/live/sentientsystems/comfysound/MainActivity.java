@@ -43,7 +43,7 @@ public final class MainActivity extends Activity {
     private static final int BG = Color.rgb(0x10, 0x12, 0x18), INK = Color.rgb(0xF2, 0xF2, 0xF5), SOFT = Color.rgb(0xB8, 0xBC, 0xC8);
 
     private Settings s;
-    private TextView status, ceilingLabel, boostLabel;
+    private TextView status, ceilingLabel, boostLabel, routeLine;
     private LinearLayout awakeBox;   // 🔋 "keep it awake": only shown while the phone may still put us to sleep
     private Switch master, leveler, shape;
     private Button[] strengthButtons = new Button[3];
@@ -105,6 +105,10 @@ public final class MainActivity extends Activity {
         status.setOnClickListener(v -> { if (s.on && !SoundService.isRunning()) SoundService.requestApply(this); });
         col.addView(status);
         col.addView(awakeRow());
+        // 📢🎧 which set of settings the sliders below are changing (Route.java)
+        routeLine = text("", 17, PURPLE, true);
+        routeLine.setPadding(0, 0, 0, dp(12));
+        col.addView(routeLine);
 
         // ---- the ceiling: first, because it is the safety part
         col.addView(heading("The ceiling"));
@@ -325,6 +329,9 @@ public final class MainActivity extends Activity {
             status.setTextColor(SOFT);
             status.setText("Off. The phone sounds the way it always does.");
         }
+        routeLine.setText("Sound is going to " + s.route.words + ". The settings below are for that, "
+                + (s.route == Route.SPEAKER ? "and earbuds and hearing aids keep their own (gentler) ones."
+                                            : "and the phone's speaker keeps its own (louder) ones."));
         // 🔋 shown until Android's exemption is given; once it is, the whole row steps out of the way
         awakeBox.setVisibility(mayBePutToSleep() ? View.VISIBLE : View.GONE);
         loading = false;

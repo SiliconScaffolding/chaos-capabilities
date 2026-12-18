@@ -123,4 +123,15 @@ public class ComfyMathsTest {
             assertTrue("a ratio under 1 would make loud bass LOUDER", bass >= 1f);
         }
     }
+
+    @Test public void the_speaker_squeezes_less_but_lifts_no_more_than_the_cap() {
+        for (int st = Leveler.GENTLE; st <= Leveler.STRONG; st++) {
+            assertTrue("speaker threshold is at or above the ears'",
+                    Leveler.thresholdDb(st, Route.SPEAKER) >= Leveler.thresholdDb(st, Route.EARS));
+            assertTrue("the lift never passes the cap, on any route",
+                    Leveler.makeupDb(st, Route.SPEAKER) <= Leveler.MAX_MAKEUP_DB
+                    && Leveler.makeupDb(st, Route.EARS) <= Leveler.MAX_MAKEUP_DB);
+        }
+        assertEquals("ears keep the stricter ceiling", Leveler.CEILING_DEFAULT_DB, Leveler.defaultCeilingDb(Route.EARS), 0f);
+    }
 }

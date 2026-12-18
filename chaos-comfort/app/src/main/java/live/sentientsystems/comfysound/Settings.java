@@ -6,10 +6,17 @@ import android.content.SharedPreferences;
 /**
  * 🗒️ Settings: what the person chose, remembered on this phone only.
  * Nothing here ever leaves the phone. There is no account and no network permission in this app.
+ *
+ * 📢🎧 Two sets (Ren, 2026-12-18 11:43: "headset vs. speaker is the way to go"): the leveler,
+ * its strength, the ceiling and the chart switch are kept SEPARATELY for the phone's speaker and
+ * for things you wear (Route.java). load() gives the set for wherever the sound is going now.
+ * The ears set keeps the original key names, so nothing chosen before 0.4 is lost; the speaker
+ * set's keys start with "spk_". The big switch, the chart numbers and the boost cap are shared.
  */
 public final class Settings {
     private static final String FILE = "comfy_sound";
 
+    public Route route = Route.EARS;           // which set these are (decided at load)
     public boolean on = false;                 // the big switch
     public boolean levelerOn = true;           // even out loud and quiet
     public int strength = Leveler.MEDIUM;
@@ -22,11 +29,12 @@ public final class Settings {
     public static Settings load(Context c) {
         SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         Settings s = new Settings();
+        s.route = Route.now(c);
         s.on = p.getBoolean("on", false);
-        s.levelerOn = p.getBoolean("levelerOn", true);
-        s.strength = p.getInt("strength", Leveler.MEDIUM);
-        s.ceilingDb = Leveler.clampCeiling(p.getFloat("ceilingDb", Leveler.CEILING_DEFAULT_DB));
-        s.shapeOn = p.getBoolean("shapeOn", false);
+        s.levelerOn = p.getBoolean(s.key("levelerOn"), true);
+        s.strength = p.getInt(s.key("strength"), Leveler.MEDIUM);
+        s.ceilingDb = Leveler.clampCeiling(p.getFloat(s.key("ceilingDb"), Leveler.defaultCeilingDb(s.route)));
+        s.shapeOn = p.getBoolean(s.key("shapeOn"), false);
         s.maxBoostDb = Math.max(0f, Math.min(HearingShape.ABSOLUTE_MAX_BOOST_DB, p.getFloat("maxBoostDb", 12f)));
         for (int ear = 0; ear < 2; ear++) {
             for (int i = 0; i < HearingShape.FREQS.length; i++) {
@@ -36,10 +44,14 @@ public final class Settings {
         return s;
     }
 
+    /** The stored name of a per-route setting: the ears set keeps the original names. */
+    private String key(String name) { return route == Route.SPEAKER ? "spk_" + name : name; }
+
     public void save(Context c) {
         SharedPreferences.Editor e = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit();
-        e.putBoolean("on", on).putBoolean("levelerOn", levelerOn).putInt("strength", strength)
-         .putFloat("ceilingDb", ceilingDb).putBoolean("shapeOn", shapeOn).putFloat("maxBoostDb", maxBoostDb);
+        e.putBoolean("on", on).putFloat("maxBoostDb", maxBoostDb)
+         .putBoolean(key("levelerOn"), levelerOn).putInt(key("strength"), strength)
+         .putFloat(key("ceilingDb"), ceilingDb).putBoolean(key("shapeOn"), shapeOn);
         for (int ear = 0; ear < 2; ear++) {
             for (int i = 0; i < HearingShape.FREQS.length; i++) {
                 e.putInt("chart_" + ear + "_" + i, chart[ear][i]);
