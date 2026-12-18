@@ -9,8 +9,10 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
 
     private Settings s;
     private TextView status, ceilingLabel, boostLabel;
+    private LinearLayout awakeBox;   // 🔋 "keep it awake": only shown while the phone may still put us to sleep
     private Switch master, leveler, shape;
     private Button[] strengthButtons = new Button[3];
     private boolean loading = false;   // true while we are filling the screen in, so that does not count as a change
@@ -89,6 +92,7 @@ public final class MainActivity extends Activity {
         status = text("", 18, TEAL, true);
         status.setPadding(0, dp(8), 0, dp(16));
         col.addView(status);
+        col.addView(awakeRow());
 
         // ---- the ceiling: first, because it is the safety part
         col.addView(heading("The ceiling"));
@@ -154,6 +158,59 @@ public final class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.addView(col);
         return scroll;
+    }
+
+    /**
+     * 🔋 Keep Chaos Comfort awake (Ren's first real test, 2026-12-18 11:14: after a few verses the
+     * phone put it to sleep and the sound went back to normal). Two steps, because Samsung has two
+     * switches: Android's own battery exemption (one tap, the phone asks you to confirm), and
+     * Samsung's "Never sleeping apps" list, which no app is allowed to open for you, so the words
+     * say where it is and the button gets you as close as an app can.
+     */
+    private View awakeRow() {
+        awakeBox = new LinearLayout(this);
+        awakeBox.setOrientation(LinearLayout.VERTICAL);
+        awakeBox.setPadding(0, 0, 0, dp(16));
+        awakeBox.addView(heading("Keep it on"));
+        awakeBox.addView(text("Phones put apps to sleep to save battery, and that switches Chaos Comfort off "
+                + "in the middle of a song. One tap lets it stay awake.", 16, SOFT, false));
+        Button awake = new Button(this);
+        awake.setText("Let Chaos Comfort stay awake");
+        awake.setTextSize(17);
+        awake.setMinHeight(dp(56));
+        awake.setAllCaps(false);
+        awake.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Throwable t) {
+                openThisAppsSettings();
+            }
+        });
+        awakeBox.addView(awake);
+        if ("samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
+            awakeBox.addView(text("On a Samsung phone, also: Settings, then Battery, then Background usage limits, "
+                    + "then Never sleeping apps, and add Chaos Comfort. (Or this app's settings, then Battery, "
+                    + "then Unrestricted.)", 16, SOFT, false));
+            Button settings = new Button(this);
+            settings.setText("Open Chaos Comfort's settings");
+            settings.setTextSize(17);
+            settings.setMinHeight(dp(56));
+            settings.setAllCaps(false);
+            settings.setOnClickListener(v -> openThisAppsSettings());
+            awakeBox.addView(settings);
+        }
+        return awakeBox;
+    }
+
+    private void openThisAppsSettings() {
+        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
+    }
+
+    private boolean mayBePutToSleep() {
+        PowerManager pm = getSystemService(PowerManager.class);
+        return pm == null || !pm.isIgnoringBatteryOptimizations(getPackageName());
     }
 
     /** Two rows (left ear, right ear) of six number boxes, with the pitch written above each. */
@@ -242,7 +299,9 @@ public final class MainActivity extends Activity {
             status.setText("Not working: " + problem);
         } else if (s.on && SoundService.isRunning()) {
             status.setTextColor(TEAL);
-            status.setText("Working. The ceiling is on.");
+            int n = SoundService.putBackCount();
+            status.setText("Working. The ceiling is on." + (n == 0 ? ""
+                    : " (The phone took it away " + (n == 1 ? "once" : n + " times") + "; it was put back.)"));
         } else if (s.on) {
             status.setTextColor(SOFT);
             status.setText("Starting…");
@@ -250,6 +309,8 @@ public final class MainActivity extends Activity {
             status.setTextColor(SOFT);
             status.setText("Off. The phone sounds the way it always does.");
         }
+        // 🔋 shown until Android's exemption is given; once it is, the whole row steps out of the way
+        awakeBox.setVisibility(mayBePutToSleep() ? View.VISIBLE : View.GONE);
         loading = false;
     }
 

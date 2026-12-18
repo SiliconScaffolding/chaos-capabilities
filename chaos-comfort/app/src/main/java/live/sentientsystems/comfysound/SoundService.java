@@ -8,8 +8,14 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.util.Log;
 
 /**
  * 🔔 SoundService: keeps the sound shaping alive after the app's screen is closed.
@@ -20,6 +26,16 @@ import android.os.IBinder;
  *
  * The last result (worked, or the reason it did not) is kept in `lastProblem` so the screen can
  * show it in plain words. A silent failure is the one thing this app must never have.
+ *
+ * 🐕 STAYING ON (Ren's first real test, 2026-12-18 11:14: it worked, then stopped after a few
+ * verses). Two ways it can stop, and both are watched now:
+ *   1. the phone takes the EFFECT away (another app asks for it harder, or the sound route
+ *      changes, e.g. hearing aids connecting) while this service keeps running: a watchdog checks
+ *      every 15 s and a route listener checks on every change, and both put it back;
+ *   2. the phone kills the whole APP to save battery: the screen offers a one-tap exemption, and
+ *      START_STICKY brings us back with the same settings if it happens anyway.
+ * Every one of these events is written to the phone's log under the tag "ChaosComfort", so the
+ * next time it stops, `adb logcat -s ChaosComfort` says which of the two it was.
  */
 public final class SoundService extends Service {
     public static final String ACTION_APPLY = "live.sentientsystems.comfysound.APPLY";
@@ -30,11 +46,47 @@ public final class SoundService extends Service {
     private static final String CHANNEL = "comfy_sound_running";
     private static final int NOTE_ID = 1;
 
+    private static final String TAG = "ChaosComfort";
+    private static final long WATCH_EVERY_MS = 15_000;
+    private static final long ROUTE_SETTLE_MS = 1_500;   // let a new route finish connecting first
+
     private static final SoundEngine ENGINE = new SoundEngine();
     private static volatile String lastProblem = null;
+    private static volatile int putBack = 0;   // times we re-attached since the service started
 
     public static boolean isRunning() { return ENGINE.isRunning(); }
     public static String lastProblem() { return lastProblem; }
+    /** How many times the phone took the effect away and we put it back (shown on the screen). */
+    public static int putBackCount() { return putBack; }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean watching = false;
+    private long routesSince = 0;
+
+    private final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            if (!Settings.load(SoundService.this).on) return;
+            if (!ENGINE.isRunning()) putItBack("watchdog: the effect was not working");
+            main.postDelayed(this, WATCH_EVERY_MS);
+        }
+    };
+    private final Runnable routeChanged = () -> {
+        // a new output can come up without our effect on it, so re-attach even if it looks fine
+        if (Settings.load(this).on) putItBack("the sound route changed");
+    };
+    private final AudioDeviceCallback routes = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { routeEvent("added", d); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { routeEvent("removed", d); }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        Log.i(TAG, "service created (pid " + android.os.Process.myPid() + ")");
+        ENGINE.setWatcher(why -> main.post(() -> {
+            Log.w(TAG, "effect lost: " + why);
+            if (Settings.load(this).on) putItBack(why);
+        }));
+    }
 
     /** The one way anything else in the app asks for a change. */
     public static void requestApply(Context c) {
@@ -45,11 +97,13 @@ public final class SoundService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) Log.w(TAG, "restarted by Android after the app was cleared out (START_STICKY)");
         String action = intent == null ? ACTION_APPLY : intent.getAction();
         Settings s = Settings.load(this);
         if (ACTION_OFF.equals(action)) { s.on = false; s.save(this); }
 
         if (!s.on) {
+            stopWatching();
             ENGINE.release();
             lastProblem = null;
             tellTheScreen();
@@ -68,14 +122,75 @@ public final class SoundService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        startWatching();
         tellTheScreen();
         return START_STICKY;   // if Android clears us out, come back with the same settings
     }
 
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        Log.i(TAG, "the app was swiped away from recents; the service carries on");
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override public void onDestroy() {
+        Log.w(TAG, "service destroyed");
+        stopWatching();
         ENGINE.release();
         tellTheScreen();
         super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ staying on
+
+    private void startWatching() {
+        if (watching) return;
+        watching = true;
+        main.postDelayed(watchdog, WATCH_EVERY_MS);
+        routesSince = System.currentTimeMillis();
+        getSystemService(AudioManager.class).registerAudioDeviceCallback(routes, main);
+    }
+
+    private void stopWatching() {
+        if (!watching) return;
+        watching = false;
+        main.removeCallbacks(watchdog);
+        main.removeCallbacks(routeChanged);
+        try { getSystemService(AudioManager.class).unregisterAudioDeviceCallback(routes); } catch (Throwable ignored) {}
+    }
+
+    private void routeEvent(String what, AudioDeviceInfo[] devices) {
+        // registering reports every device that already exists as "added": that is not a change
+        if (System.currentTimeMillis() - routesSince < 2_000) return;
+        boolean output = false;
+        StringBuilder names = new StringBuilder();
+        for (AudioDeviceInfo d : devices) {
+            if (!d.isSink()) continue;
+            output = true;
+            names.append(' ').append(d.getType()).append(':').append(d.getProductName());
+        }
+        if (!output) return;
+        Log.i(TAG, "sound output " + what + ":" + names);
+        main.removeCallbacks(routeChanged);
+        main.postDelayed(routeChanged, ROUTE_SETTLE_MS);
+    }
+
+    /** Let go and take hold again. If the phone says no, keep the honest "Not working" on screen
+     *  and keep trying on the next watchdog tick, instead of switching off for good. */
+    private void putItBack(String why) {
+        Settings s = Settings.load(this);
+        if (!s.on) return;
+        ENGINE.release();
+        String problem = ENGINE.apply(s);
+        putBack++;
+        if (problem == null) {
+            Log.i(TAG, "put back (" + why + "), " + putBack + " time(s) so far");
+            lastProblem = null;
+        } else {
+            Log.e(TAG, "could not put it back (" + why + "): " + problem);
+            lastProblem = problem + " Trying again every few seconds.";
+        }
+        showRunningNote();
+        tellTheScreen();
     }
 
     private void tellTheScreen() {
@@ -97,7 +212,8 @@ public final class SoundService extends Service {
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_note)
                 .setContentTitle("Chaos Comfort is on")
-                .setContentText("Tap to change it. The ceiling is on.")
+                .setContentText(lastProblem == null ? "Tap to change it. The ceiling is on."
+                        : "Not working right now: trying again.")
                 .setContentIntent(open)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Turn off", off).build())

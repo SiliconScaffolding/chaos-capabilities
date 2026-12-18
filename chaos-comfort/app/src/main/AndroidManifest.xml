@@ -3,6 +3,7 @@
      MODIFY_AUDIO_SETTINGS .............. lets the app add a sound effect to what the phone plays
      FOREGROUND_SERVICE (+ SPECIAL_USE) . the "Chaos Comfort is on" notification that keeps it running
      POST_NOTIFICATIONS ................. so that notification can actually show
+     REQUEST_IGNORE_BATTERY_OPTIMIZATIONS  lets the "stay awake" button ask the phone (you confirm it)
      There is NO internet permission and NO microphone permission. This app cannot hear the room
      and cannot send anything anywhere. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -10,6 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:label="Chaos Comfort"

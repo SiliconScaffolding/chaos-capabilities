@@ -25,6 +25,21 @@ public final class SoundEngine {
     private static final int LEFT = 0, RIGHT = 1, CHANNELS = 2;
     private static final int BANDS = HearingShape.FREQS.length;
 
+    /**
+     * 🥇 How hard we ask for the phone's sound. A whole-phone effect can only be CONTROLLED by one
+     * app at a time; whoever asks with the higher number wins, and the loser goes quiet with no
+     * error at all. v0.1 asked with 0, the lowest there is, so anything else that opened the same
+     * kind of effect (a music app's equaliser, the phone's own sound features) took it away. And
+     * losing control takes the CEILING with it, so this is a safety number, not a nicety.
+     * (Ren's first real test, 2026-12-18 11:14: it worked, then stopped after a few verses.)
+     */
+    private static final int PRIORITY = 1000;
+
+    /** Told when the phone takes the effect away, so SoundService can put it back. */
+    public interface Watcher { void lost(String why); }
+    private Watcher watcher;
+    public synchronized void setWatcher(Watcher w) { watcher = w; }
+
     private DynamicsProcessing dp;
 
     /** @return null when it worked, or a plain sentence saying why it did not. */
@@ -40,7 +55,14 @@ public final class SoundEngine {
                         false, 0,        // no second tone station
                         true             // station 3: the ceiling
                 ).build();
-                dp = new DynamicsProcessing(0, 0, cfg);   // priority 0, session 0 = the whole phone
+                dp = new DynamicsProcessing(PRIORITY, 0, cfg);   // session 0 = the whole phone
+                // 👂 hear it when control or the on-switch is taken away (these arrive on the main thread)
+                dp.setControlStatusListener((effect, granted) -> {
+                    if (!granted) tell("another app took control of the phone's sound effect");
+                });
+                dp.setEnableStatusListener((effect, enabled) -> {
+                    if (!enabled) tell("the phone switched the sound effect off");
+                });
             }
 
             // --- station 1: tone shape, per ear ---
@@ -80,6 +102,7 @@ public final class SoundEngine {
                     0f));
 
             dp.setEnabled(true);
+            if (!dp.hasControl()) return "Another app is controlling the phone's sound effect right now.";
             return dp.getEnabled() ? null : "The phone accepted the settings but did not switch the effect on.";
         } catch (Throwable t) {
             release();
@@ -89,13 +112,25 @@ public final class SoundEngine {
         }
     }
 
+    /** True only when the effect is on AND still ours: "enabled" alone kept saying Working after
+     *  another app had quietly taken control (v0.1). */
     public synchronized boolean isRunning() {
-        try { return dp != null && dp.getEnabled(); } catch (Throwable t) { return false; }
+        try { return dp != null && dp.getEnabled() && dp.hasControl(); } catch (Throwable t) { return false; }
+    }
+
+    private void tell(String why) {
+        Watcher w;
+        synchronized (this) { w = watcher; }
+        if (w != null) w.lost(why);
     }
 
     /** Lets go of the phone's sound completely. After this, the phone sounds exactly as before. */
     public synchronized void release() {
         if (dp != null) {
+            // unhook the listeners FIRST: letting go ourselves is not "the phone took it away",
+            // and hearing it that way would make putting it back loop forever
+            try { dp.setControlStatusListener(null); } catch (Throwable ignored) {}
+            try { dp.setEnableStatusListener(null); } catch (Throwable ignored) {}
             try { dp.setEnabled(false); } catch (Throwable ignored) {}
             try { dp.release(); } catch (Throwable ignored) {}
             dp = null;
