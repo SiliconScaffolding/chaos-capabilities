@@ -115,4 +115,12 @@ public class ComfyMathsTest {
             assertTrue(Leveler.makeupDb(strength) >= 0f);
         }
     }
+
+    @Test public void the_bass_band_is_squeezed_less_but_never_turned_into_an_expander() {
+        for (int st = Leveler.GENTLE; st <= Leveler.STRONG; st++) {
+            float bass = Leveler.bassRatio(st), main = Leveler.ratio(st);
+            assertTrue("bass squeezes no harder than the rest", bass <= main);
+            assertTrue("a ratio under 1 would make loud bass LOUDER", bass >= 1f);
+        }
+    }
 }

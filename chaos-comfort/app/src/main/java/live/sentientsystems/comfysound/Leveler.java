@@ -35,6 +35,18 @@ public final class Leveler {
     public static float thresholdDb(int strength) { return THRESHOLD_DB[clampStrength(strength)]; }
     public static float ratio(int strength)       { return RATIO[clampStrength(strength)]; }
 
+    /** 🎸 Where the bass band ends (Hz). Below this, the leveler squeezes half as hard. */
+    public static final float BASS_EDGE_HZ = 200f;
+
+    /**
+     * 🎸 The bass band's squeeze: halfway between "no squeeze" (1) and the main ratio.
+     * Why (Ren, 2026-12-18 11:19, through the phone speaker: "slightly tinny... maybe the
+     * compression is weird?"): with ONE band for everything, kick drums and bass lines carry
+     * most of the energy, so they trip the leveler for the whole sound and get pressed hardest,
+     * and less bass reads as tinny. A gentler bass band keeps the body of the sound.
+     */
+    public static float bassRatio(int strength)   { return 1f + (ratio(strength) - 1f) * 0.5f; }
+
     /** How much everything is lifted after squeezing: half of what the squeeze took off the very loudest sound. */
     public static float makeupDb(int strength) {
         float t = thresholdDb(strength), r = ratio(strength);

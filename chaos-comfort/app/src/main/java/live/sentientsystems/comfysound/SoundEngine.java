@@ -41,17 +41,23 @@ public final class SoundEngine {
     public synchronized void setWatcher(Watcher w) { watcher = w; }
 
     private DynamicsProcessing dp;
+    /** Whether the effect was BUILT with the tone-shape stage. That stage is only in the sound's
+     *  path while the chart is on (v0.1 left six 0 dB filters in the path even when off; Ren
+     *  2026-12-18 11:19 heard "slightly tinny"), so switching the chart rebuilds the effect. */
+    private boolean builtWithShape = false;
 
     /** @return null when it worked, or a plain sentence saying why it did not. */
     public synchronized String apply(Settings s) {
         try {
             if (!s.on) { release(); return null; }
+            if (dp != null && builtWithShape != s.shapeOn) release();   // the chart was switched: rebuild
             if (dp == null) {
+                builtWithShape = s.shapeOn;
                 DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(
                         DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                         CHANNELS,
-                        true, BANDS,     // station 1: tone shape, six bands
-                        true, 1,         // station 2: leveler, one band (the whole sound together)
+                        s.shapeOn, BANDS, // station 1: tone shape, six bands, ONLY when the chart is on
+                        true, 2,         // station 2: leveler, two bands (bass, and everything above it)
                         false, 0,        // no second tone station
                         true             // station 3: the ceiling
                 ).build();
@@ -65,9 +71,9 @@ public final class SoundEngine {
                 });
             }
 
-            // --- station 1: tone shape, per ear ---
+            // --- station 1: tone shape, per ear (not in the path at all when the chart is off) ---
             float[] edges = HearingShape.bandTopEdgesHz();
-            for (int ear = 0; ear < CHANNELS; ear++) {
+            for (int ear = 0; ear < CHANNELS && s.shapeOn; ear++) {
                 float[] boost = HearingShape.boostsDb(s.chart[ear], s.maxBoostDb);
                 DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, s.shapeOn, BANDS);
                 for (int i = 0; i < BANDS; i++) {
@@ -76,19 +82,16 @@ public final class SoundEngine {
                 dp.setPreEqByChannelIndex(ear, eq);
             }
 
-            // --- station 2: leveler ---
-            DynamicsProcessing.Mbc mbc = new DynamicsProcessing.Mbc(true, s.levelerOn, 1);
-            mbc.setBand(0, new DynamicsProcessing.MbcBand(
-                    true,
-                    20000f,                          // this one band covers every pitch
-                    20f,                             // attack: how fast it reacts to a loud sound (ms)
-                    300f,                            // release: how slowly it lets go again (ms)
-                    Leveler.ratio(s.strength),
-                    Leveler.thresholdDb(s.strength),
-                    6f,                              // a soft "knee", so the squeeze eases in
-                    -90f, 1f,                        // no noise gate, no expander
-                    0f,
-                    s.levelerOn ? Leveler.makeupDb(s.strength) : 0f));
+            // --- station 2: leveler, two bands ---
+            // 🎸 Timings slowed 2026-12-18 (Ren 11:19, phone speaker: "slightly tinny... maybe the
+            // compression is weird?"). A 20 ms attack shaved the punch off every kick drum, and
+            // squeezing bass as hard as everything else thinned the sound. 50 ms lets the start of a
+            // beat through (the ceiling below still catches anything too loud), 500 ms lets go
+            // smoothly instead of pumping, and the bass band squeezes half as hard.
+            DynamicsProcessing.Mbc mbc = new DynamicsProcessing.Mbc(true, s.levelerOn, 2);
+            float makeup = s.levelerOn ? Leveler.makeupDb(s.strength) : 0f;
+            mbc.setBand(0, levelerBand(Leveler.BASS_EDGE_HZ, Leveler.bassRatio(s.strength), s.strength, makeup));
+            mbc.setBand(1, levelerBand(20000f, Leveler.ratio(s.strength), s.strength, makeup));
             dp.setMbcAllChannelsTo(mbc);
 
             // --- station 3: the ceiling. Always on. ---
@@ -96,7 +99,8 @@ public final class SoundEngine {
                     true, true,
                     0,                               // both ears linked: the ceiling moves them together
                     1f,                              // attack 1 ms: as fast as this effect allows
-                    60f,                             // release 60 ms
+                    150f,                            // release 150 ms (60 ms rippled INSIDE bass notes: a
+                                                     // 40 Hz note lasts 25 ms a cycle; 2026-12-18)
                     10f,                             // ratio 10 to 1: close to a wall
                     Leveler.clampCeiling(s.ceilingDb),
                     0f));
@@ -114,6 +118,20 @@ public final class SoundEngine {
 
     /** True only when the effect is on AND still ours: "enabled" alone kept saying Working after
      *  another app had quietly taken control (v0.1). */
+    private static DynamicsProcessing.MbcBand levelerBand(float topHz, float ratio, int strength, float makeupDb) {
+        return new DynamicsProcessing.MbcBand(
+                true,
+                topHz,                           // this band covers every pitch up to here
+                50f,                             // attack: how fast it reacts to a loud sound (ms)
+                500f,                            // release: how slowly it lets go again (ms)
+                ratio,
+                Leveler.thresholdDb(strength),
+                6f,                              // a soft "knee", so the squeeze eases in
+                -90f, 1f,                        // no noise gate, no expander
+                0f,
+                makeupDb);
+    }
+
     public synchronized boolean isRunning() {
         try { return dp != null && dp.getEnabled() && dp.hasControl(); } catch (Throwable t) { return false; }
     }
