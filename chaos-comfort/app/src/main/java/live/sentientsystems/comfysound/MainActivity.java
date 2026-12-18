@@ -93,10 +93,16 @@ public final class MainActivity extends Activity {
         col.addView(text("Makes this phone's own sound easier on your ears. It works on what the phone plays, "
                 + "never on the room around you. It is not a hearing aid and does not treat anything.", 16, SOFT, false));
 
-        master = toggle("Chaos Comfort is on", "Turns everything below on or off.");
+        // 🏷️ the switch is just its NAME: "Chaos Comfort is on" read like a status line, so with the
+        // service dead Ren saw "it says it's on?!" (2026-12-18 11:34). Whether it is really working
+        // is the status line's job, and only the status line says it.
+        master = toggle("Chaos Comfort", "Turns everything below on or off.");
         col.addView(master);
         status = text("", 18, TEAL, true);
         status.setPadding(0, dp(8), 0, dp(16));
+        status.setMinHeight(dp(48));
+        // a "Not running" status is also the button that fixes it
+        status.setOnClickListener(v -> { if (s.on && !SoundService.isRunning()) SoundService.requestApply(this); });
         col.addView(status);
         col.addView(awakeRow());
 
@@ -309,8 +315,12 @@ public final class MainActivity extends Activity {
             status.setText("Working. The ceiling is on." + (n == 0 ? ""
                     : " (The phone took it away " + (n == 1 ? "once" : n + " times") + "; it was put back.)"));
         } else if (s.on) {
+            // ⏱️ "Starting…" may only last a moment. If it is still not running 3 s later, say so
+            // plainly and make the line a button: the status never claims more than is true.
             status.setTextColor(SOFT);
             status.setText("Starting…");
+            status.removeCallbacks(notStarted);
+            status.postDelayed(notStarted, 3_000);
         } else {
             status.setTextColor(SOFT);
             status.setText("Off. The phone sounds the way it always does.");
@@ -319,6 +329,13 @@ public final class MainActivity extends Activity {
         awakeBox.setVisibility(mayBePutToSleep() ? View.VISIBLE : View.GONE);
         loading = false;
     }
+
+    private final Runnable notStarted = () -> {
+        if (s != null && s.on && !SoundService.isRunning() && SoundService.lastProblem() == null) {
+            status.setTextColor(Color.rgb(0xFF, 0xB4, 0x54));
+            status.setText("Not running. Tap here to start it.");
+        }
+    };
 
     private void labelCeiling() {
         int steps = (int) (Leveler.CEILING_MAX_DB - s.ceilingDb);
