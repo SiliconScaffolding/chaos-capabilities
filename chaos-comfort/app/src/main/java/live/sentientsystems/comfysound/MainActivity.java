@@ -69,6 +69,12 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateChanged, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateChanged, f);
         s = Settings.load(this);
+        // 🔁 "on" must MEAN on. Installing an update kills the running service, but the saved
+        // switch still says on, so v0.1/v0.2 showed ON while nothing was shaping the sound: no
+        // ceiling. Ren's hearing-aid test got blasted at 11:3x on 2026-12-18 that way (SAce found
+        // it: no service, no ChaosComfort log since the 11:24 install). Whenever this screen
+        // opens, a switch that says on starts the service if it isn't running.
+        if (s.on && !SoundService.isRunning()) SoundService.requestApply(this);
         fill();
     }
 
