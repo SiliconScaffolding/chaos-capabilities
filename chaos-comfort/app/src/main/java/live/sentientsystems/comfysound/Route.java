@@ -40,6 +40,23 @@ public enum Route {
         }
     }
 
+    /** The device type music goes to among the worn outputs, or TYPE_BUILTIN_SPEAKER if none
+     *  (Volume.java). A Bluetooth aid shows up TWICE, as SCO (calls) and A2DP (music): Ren's
+     *  Phonaks were "7:R-Phonak 8:R-Phonak". SCO is only picked if nothing else is there. */
+    public static int wornType(Context c) {
+        int fallback = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+        try {
+            AudioManager am = c.getSystemService(AudioManager.class);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (!isWorn(t)) continue;
+                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { fallback = t; continue; }
+                return t;
+            }
+        } catch (Throwable ignored) {}
+        return fallback;
+    }
+
     private static boolean isWorn(int type) {
         switch (type) {
             case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:

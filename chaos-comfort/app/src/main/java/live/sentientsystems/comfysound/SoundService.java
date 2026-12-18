@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -74,6 +75,24 @@ public final class SoundService extends Service {
         // a new output can come up without our effect on it, so re-attach even if it looks fine
         if (Settings.load(this).on) putItBack("the sound route changed");
     };
+    // 🔉 the volume buttons: the leveler's threshold follows the phone's volume (Volume.java), so a
+    // volume change re-applies the settings in place (no let-go, so no gap in the ceiling)
+    private float appliedShift = 0f;
+    private final Runnable volumeChanged = () -> {
+        Settings s = Settings.load(this);
+        if (!s.on || Math.abs(s.volumeShiftDb - appliedShift) < 0.5f) return;
+        String problem = ENGINE.apply(s);
+        Log.i(TAG, "volume shift " + appliedShift + " -> " + s.volumeShiftDb + " dB"
+                + (problem == null ? "" : " (could not apply: " + problem + ")"));
+        if (problem == null) appliedShift = s.volumeShiftDb;
+    };
+    private final ContentObserver volumes = new ContentObserver(main) {
+        @Override public void onChange(boolean selfChange) {
+            main.removeCallbacks(volumeChanged);
+            main.postDelayed(volumeChanged, 300);   // a held volume button fires many times
+        }
+    };
+
     private final AudioDeviceCallback routes = new AudioDeviceCallback() {
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { routeEvent("added", d); }
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { routeEvent("removed", d); }
@@ -148,6 +167,9 @@ public final class SoundService extends Service {
         main.postDelayed(watchdog, WATCH_EVERY_MS);
         routesSince = System.currentTimeMillis();
         getSystemService(AudioManager.class).registerAudioDeviceCallback(routes, main);
+        appliedShift = Settings.load(this).volumeShiftDb;
+        getContentResolver().registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, volumes);
+        Log.i(TAG, "watching; route " + Settings.load(this).route + ", volume shift " + appliedShift + " dB");
     }
 
     private void stopWatching() {
@@ -155,7 +177,9 @@ public final class SoundService extends Service {
         watching = false;
         main.removeCallbacks(watchdog);
         main.removeCallbacks(routeChanged);
+        main.removeCallbacks(volumeChanged);
         try { getSystemService(AudioManager.class).unregisterAudioDeviceCallback(routes); } catch (Throwable ignored) {}
+        try { getContentResolver().unregisterContentObserver(volumes); } catch (Throwable ignored) {}
     }
 
     private void routeEvent(String what, AudioDeviceInfo[] devices) {
@@ -183,7 +207,9 @@ public final class SoundService extends Service {
         String problem = ENGINE.apply(s);
         putBack++;
         if (problem == null) {
-            Log.i(TAG, "put back (" + why + "), " + putBack + " time(s) so far");
+            appliedShift = s.volumeShiftDb;
+            Log.i(TAG, "put back (" + why + "), " + putBack + " time(s) so far; route " + s.route
+                    + ", volume shift " + s.volumeShiftDb + " dB");
             lastProblem = null;
         } else {
             Log.e(TAG, "could not put it back (" + why + "): " + problem);

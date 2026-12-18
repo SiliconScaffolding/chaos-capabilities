@@ -134,4 +134,12 @@ public class ComfyMathsTest {
         }
         assertEquals("ears keep the stricter ceiling", Leveler.CEILING_DEFAULT_DB, Leveler.defaultCeilingDb(Route.EARS), 0f);
     }
+
+    @Test public void the_volume_shift_only_ever_squeezes_more_and_is_bounded() {
+        assertEquals("full volume: no shift", 0f, Volume.clampShift(0f), 0f);
+        assertEquals("never a POSITIVE shift (that would loosen the ceiling)", 0f, Volume.clampShift(3f), 0f);
+        assertEquals("volume 0 reports minus infinity: bounded", Volume.MAX_SHIFT_DB, Volume.clampShift(Float.NEGATIVE_INFINITY), 0f);
+        assertEquals("a nonsense reading: no shift", 0f, Volume.clampShift(Float.NaN), 0f);
+        assertEquals(-18f, Volume.clampShift(-18f), 0f);
+    }
 }

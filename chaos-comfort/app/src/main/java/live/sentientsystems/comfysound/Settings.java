@@ -17,6 +17,8 @@ public final class Settings {
     private static final String FILE = "comfy_sound";
 
     public Route route = Route.EARS;           // which set these are (decided at load)
+    /** 🔉 not stored: how far the phone's volume already turned the sound down (Volume.java) */
+    public float volumeShiftDb = 0f;
     public boolean on = false;                 // the big switch
     public boolean levelerOn = true;           // even out loud and quiet
     public int strength = Leveler.MEDIUM;
@@ -30,6 +32,7 @@ public final class Settings {
         SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         Settings s = new Settings();
         s.route = Route.now(c);
+        s.volumeShiftDb = Volume.shiftDb(c, s.route);
         s.on = p.getBoolean("on", false);
         s.levelerOn = p.getBoolean(s.key("levelerOn"), true);
         s.strength = p.getInt(s.key("strength"), Leveler.MEDIUM);

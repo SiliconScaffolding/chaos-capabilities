@@ -91,7 +91,9 @@ public final class SoundEngine {
             DynamicsProcessing.Mbc mbc = new DynamicsProcessing.Mbc(true, s.levelerOn, 2);
             // 📢🎧 the speaker and the ears have their own thresholds (Settings.route; Leveler.java)
             float makeup = s.levelerOn ? Leveler.makeupDb(s.strength, s.route) : 0f;
-            float threshold = Leveler.thresholdDb(s.strength, s.route);
+            // 🔉 + the phone's own volume, where it is applied before us (Volume.java), so the leveler
+            // squeezes the same at every volume instead of barely at all when the volume is low
+            float threshold = Leveler.thresholdDb(s.strength, s.route) + s.volumeShiftDb;
             mbc.setBand(0, levelerBand(Leveler.BASS_EDGE_HZ, Leveler.bassRatio(s.strength), threshold, makeup));
             mbc.setBand(1, levelerBand(20000f, Leveler.ratio(s.strength), threshold, makeup));
             dp.setMbcAllChannelsTo(mbc);
@@ -104,7 +106,7 @@ public final class SoundEngine {
                     150f,                            // release 150 ms (60 ms rippled INSIDE bass notes: a
                                                      // 40 Hz note lasts 25 ms a cycle; 2026-12-18)
                     10f,                             // ratio 10 to 1: close to a wall
-                    Leveler.clampCeiling(s.ceilingDb),
+                    Leveler.clampCeiling(s.ceilingDb) + s.volumeShiftDb,   // same shift: never looser
                     0f));
 
             dp.setEnabled(true);
