@@ -25,7 +25,15 @@ public final class Leveler {
     private static final float[] RATIO        = {2f, 3f, 5f};
 
     /** The make-up is never more than this, so the leveler cannot turn into a volume booster. */
-    public static final float MAX_MAKEUP_DB = 12f;
+    /**
+     * 🥁 The most the leveler may lift everything (was 12). SAce simulated the v0.1 chain on 40 s
+     * of real music (2026-12-18 11:20): +11.7 dB of lift threw every drum hit at the ceiling
+     * faster than it could catch it, ~5.5 clips a second, and that crunch is what Ren heard as
+     * "slightly tinny". With the same clip: lift 8 → 27 clipped samples, 6 → 1, 5 → 0, and a
+     * song 20 dB quieter still ends up only 9 dB apart (the squeeze does the evening-out; the
+     * lift only sets overall loudness, which the volume buttons already do).
+     */
+    public static final float MAX_MAKEUP_DB = 5f;
 
     /** The ceiling can be set between these. Default sits well under full scale. */
     public static final float CEILING_MIN_DB = -24f, CEILING_MAX_DB = -1f, CEILING_DEFAULT_DB = -6f;
