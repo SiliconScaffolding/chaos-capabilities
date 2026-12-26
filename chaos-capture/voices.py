@@ -18,8 +18,25 @@ import os, sys, json, base64, ctypes, ctypes.wintypes, subprocess, tempfile
 HERE = (os.path.dirname(os.path.abspath(sys.executable))
         if getattr(sys, "frozen", False)
         else os.path.dirname(os.path.abspath(__file__)))
-KEYS_PATH = os.path.join(HERE, "voice_keys.dat")
-CATALOG_PATH = os.path.join(HERE, "voice_catalog.json")
+
+# Same rule as app.py: an MSIX package dir is read-only, so packaged builds
+# keep voice keys and the voice catalog in per-user app data instead.
+def _write_dir():
+    if getattr(sys, "frozen", False):
+        try:
+            n = ctypes.c_uint32(0)
+            if ctypes.windll.kernel32.GetCurrentPackageFullNameW(
+                    ctypes.byref(n), None) == 122:  # ERROR_INSUFFICIENT_BUFFER
+                d = os.path.join(os.environ.get("LOCALAPPDATA", HERE),
+                                 "ChaosCapture")
+                os.makedirs(d, exist_ok=True)
+                return d
+        except Exception:
+            pass
+    return HERE
+
+KEYS_PATH = os.path.join(_write_dir(), "voice_keys.dat")
+CATALOG_PATH = os.path.join(_write_dir(), "voice_catalog.json")
 
 ENGINES = ("windows", "inworld", "elevenlabs")
 ENGINE_LABELS = {"windows": "Windows voices (free, built in)",

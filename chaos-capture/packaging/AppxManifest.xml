@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chaos Capture MSIX manifest template.
+     Tokens __PUBLISHER__, __PUBLISHER_DISPLAY__, __VERSION__ are filled by
+     build_msix.ps1. For Store submission Ren pastes the real Partner Center
+     identity (Name, Publisher CN=..., version) over the local-test values;
+     Microsoft signs the package on submission, so no cert is needed then. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+         IgnorableNamespaces="uap">
+
+  <Identity Name="SiliconScaffolding.ChaosCapture"
+            Publisher="__PUBLISHER__"
+            Version="__VERSION__" />
+
+  <Properties>
+    <DisplayName>Chaos Capture</DisplayName>
+    <PublisherDisplayName>__PUBLISHER_DISPLAY__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Dictation with big friendly buttons. No cloud. No account. Your words stay on your computer.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="ChaosCapture" Executable="ChaosCapture\ChaosCapture.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Chaos Capture"
+                          Description="Floating-button dictation and read-aloud, local and private."
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png"
+                          BackgroundColor="transparent">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Packaged apps start at login via StartupTask, not a .lnk.
+             User controls it in Settings > Apps > Startup. -->
+        <uap5:Extension Category="windows.startupTask">
+          <uap5:StartupTask TaskId="ChaosCaptureStartup" Enabled="false"
+                            DisplayName="Chaos Capture" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Types into any app + global hotkeys: needs full trust.
+         Microphone for dictation. internetClient is used ONLY for two
+         user-initiated features (the one-time 'better brain' download and
+         bring-your-own-key cloud voices); the default path is fully local. -->
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+
+</Package>
