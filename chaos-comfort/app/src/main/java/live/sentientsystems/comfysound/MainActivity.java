@@ -46,6 +46,9 @@ public final class MainActivity extends Activity {
     private TextView status, ceilingLabel, boostLabel, routeLine;
     private LinearLayout awakeBox;   // 🔋 "keep it awake": only shown while the phone may still put us to sleep
     private Switch master, leveler, shape;
+    private Switch stayOff, updates;
+    private TextView stayOffStatus, stayOffLog;
+    private Button stayOffDoor;
     private Button[] strengthButtons = new Button[3];
     private boolean loading = false;   // true while we are filling the screen in, so that does not count as a change
 
@@ -109,6 +112,8 @@ public final class MainActivity extends Activity {
         routeLine = text("", 17, PURPLE, true);
         routeLine.setPadding(0, 0, 0, dp(12));
         col.addView(routeLine);
+
+        col.addView(stayOffRows());
 
         // ---- the ceiling: first, because it is the safety part
         col.addView(heading("The ceiling"));
@@ -219,6 +224,34 @@ public final class MainActivity extends Activity {
         return awakeBox;
     }
 
+    /** 🛑▶️ Stay off (Ren, 2026-12-30): music and video that were off stay off. Works even when the sound switch above is off. */
+    private View stayOffRows() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(heading("Stay off"));
+        box.addView(text("Cars and phones like to start your music when you finish talking or a call ends. "
+                + "If it was quiet before, this keeps it quiet after.", 16, SOFT, false));
+        stayOffStatus = text("", 18, TEAL, true);
+        box.addView(stayOffStatus);
+        stayOffDoor = new Button(this);
+        stayOffDoor.setText("Open the switch it needs");
+        stayOffDoor.setTextSize(17);
+        stayOffDoor.setMinHeight(dp(56));
+        stayOffDoor.setAllCaps(false);
+        stayOffDoor.setOnClickListener(v -> startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        box.addView(stayOffDoor);
+        android.content.SharedPreferences p = getSharedPreferences(StayOff.FILE, MODE_PRIVATE);
+        stayOff = toggle("Don't start my music for me", "Pauses anything that starts by itself after you talk, after a call, or when a car connects.");
+        updates = toggle("Tell me when a video app updates", "Updates can turn autoplay back on. This reminds you to check.");
+        stayOff.setOnCheckedChangeListener((v, on) -> { if (!loading) { p.edit().putBoolean("on", on).apply(); fill(); } });
+        updates.setOnCheckedChangeListener((v, on) -> { if (!loading) p.edit().putBoolean("updates", on).apply(); });
+        box.addView(stayOff);
+        box.addView(updates);
+        stayOffLog = text("", 16, SOFT, false);
+        box.addView(stayOffLog);
+        return box;
+    }
+
     private void openThisAppsSettings() {
         startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName())));
@@ -290,6 +323,19 @@ public final class MainActivity extends Activity {
         master.setChecked(s.on);
         leveler.setChecked(s.levelerOn);
         shape.setChecked(s.shapeOn);
+        android.content.SharedPreferences p = getSharedPreferences(StayOff.FILE, MODE_PRIVATE);
+        boolean may = StayOff.allowed(this), wants = p.getBoolean("on", true);
+        stayOff.setChecked(wants);
+        updates.setChecked(p.getBoolean("updates", true));
+        stayOffDoor.setVisibility(may ? View.GONE : View.VISIBLE);
+        stayOffStatus.setTextColor(may && wants ? TEAL : SOFT);
+        stayOffStatus.setText(!may ? "Not working yet. Android calls the switch \"notification access.\" It lets this app pause "
+                + "other apps. Your notifications are never read, and this app cannot use the internet."
+                : wants ? "On guard." : "Off. Things may start by themselves.");
+        int caught = p.getInt("count", 0);
+        stayOffLog.setText(caught == 0 ? "Nothing has tried anything yet."
+                : "Caught " + caught + " so far. Newest first:\n" + p.getString("log", "")
+                + "\nIf it pauses something you did want, wait three seconds and press play again. You win.");
         for (int i = 0; i < 3; i++) {
             boolean picked = s.strength == i;
             strengthButtons[i].setTypeface(null, picked ? Typeface.BOLD : Typeface.NORMAL);

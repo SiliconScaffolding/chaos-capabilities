@@ -49,6 +49,18 @@ Every step starts at LOW phone volume, with the ceiling at its gentlest. That ma
 
 Turning the app off, or tapping "Turn off" in the notification, puts the phone's sound back exactly as it was. Uninstalling removes everything.
 
+## 🛑▶️ Stay off (new in 0.6)
+
+Cars and phones like to start your music when you stop talking, when a call ends, or when they connect. If it was quiet before, this keeps it quiet after. It works with any app that shows up in the phone's media controls, and it works even when the sound switch is off.
+
+- **What was already playing may come back.** Only things that were off get stopped.
+- **You always win.** If it pauses something you wanted, wait three seconds and press play again.
+- **Receipts.** The screen lists what tried to start itself, and when. The list stays on the phone.
+- **It tells you when a video app updates** (Facebook, Instagram, TikTok, X, YouTube, Reddit), because an update can turn autoplay back on. It cannot see or change the switch inside those apps. Nobody else's app can do that for you.
+- It needs one switch only you can turn on: Android's "notification access". That is what lets an app pause other apps. Notifications are never read, and there is still no internet or microphone permission.
+
+Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that started itself 0.4 s after the microphone closed was paused in about 20 thousandths of a second; music that had been on came back; a person pressing play was left alone; with the switch off, the music started, as it should. **Not yet tried in a real car with Android Auto.**
+
 ## Where things are
 
 - `app/src/main/java/.../HearingShape.java`: chart numbers → boosts (plain maths, tested)

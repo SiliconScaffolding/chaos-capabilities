@@ -5,6 +5,8 @@
      POST_NOTIFICATIONS ................. so that notification can actually show
      REQUEST_IGNORE_BATTERY_OPTIMIZATIONS  lets the "stay awake" button ask the phone (you confirm it)
      RECEIVE_BOOT_COMPLETED ............. if it was on, it comes back on after the phone restarts
+     notification access ................ (you switch it on yourself) lets "Stay off" see that another app
+                                          started playing, and pause it. It never reads your notifications.
      There is NO internet permission and NO microphone permission. This app cannot hear the room
      and cannot send anything anywhere. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -14,6 +16,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- 📦 only so we can call these apps by name, and hear that one of them just updated -->
+    <queries>
+        <intent><action android:name="android.media.browse.MediaBrowserService" /></intent>
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.twitter.android" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.reddit.frontpage" />
+    </queries>
 
     <application
         android:label="Chaos Comfort"
@@ -36,6 +49,15 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <service
+            android:name=".StayOff"
+            android:exported="true"
+            android:label="Chaos Comfort: Stay off"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <service
             android:name=".SoundService"
             android:exported="false"

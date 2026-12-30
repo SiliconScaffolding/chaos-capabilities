@@ -1,0 +1,8 @@
+// 🚗 A pretend car, for testing "Stay off" on an emulator. Never shipped to anyone.
+plugins { id 'com.android.application' }
+android {
+    namespace 'live.sentientsystems.fakecar'
+    compileSdk 35
+    defaultConfig { applicationId 'live.sentientsystems.fakecar'; minSdk 28; targetSdk 34; versionCode 1; versionName '1' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -8,3 +8,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ComfySound"
 include ':app'
+include ':fakecar' // 🚗 emulator test helper, never shipped
