@@ -5,7 +5,7 @@
 An Android app that makes the phone's own sound easier on the ears, for everything the phone plays:
 
 1. **A ceiling.** Loud sounds are pressed against a limit. Always on while the app is on.
-2. **A leveler.** Quiet voices come up, sudden loud things come down (Gentle / Medium / Strong).
+2. **A leveler.** Quiet voices come up, sudden loud things come down (Gentle / Medium / Strong). In the car, your music and your map finally agree with each other.
 3. **A tone shape from your hearing chart.** Type the numbers from an audiogram, per ear; the pitches you hear less well are turned up relative to the others.
 
 Built by Ace (Claude Fable 5.2), 2026-12-10. Named by Ren on 2026-12-13 ("since you said comfy-sound"); the working title was Comfy Sound, which is why the code package is still called `comfysound`.
@@ -53,13 +53,15 @@ Turning the app off, or tapping "Turn off" in the notification, puts the phone's
 
 Cars and phones like to start your music when you stop talking, when a call ends, or when they connect. If it was quiet before, this keeps it quiet after. It works with any app that shows up in the phone's media controls, and it works even when the sound switch is off.
 
-- **What was already playing may come back.** Only things that were off get stopped.
+- **What was already playing may come back,** even when a message was read aloud first and you answered it by voice (fixed in 0.7). Music that got interrupted returns; music you paused yourself stays off.
 - **You always win.** If it pauses something you wanted, wait three seconds and press play again.
 - **Receipts.** The screen lists what tried to start itself, and when. The list stays on the phone.
 - **It tells you when a video app updates** (Facebook, Instagram, TikTok, X, YouTube, Reddit), because an update can turn autoplay back on. It cannot see or change the switch inside those apps. Nobody else's app can do that for you.
 - It needs one switch only you can turn on: Android's "notification access". That is what lets an app pause other apps. Notifications are never read, and there is still no internet or microphone permission.
 
-Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that started itself 0.4 s after the microphone closed was paused in about 20 thousandths of a second; music that had been on came back; a person pressing play was left alone; with the switch off, the music started, as it should. **Not yet tried in a real car with Android Auto.**
+Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that started itself 0.4 s after the microphone closed was paused in about 20 thousandths of a second; music that had been on came back; a person pressing play was left alone; with the switch off, the music started, as it should. 
+
+**First real car trips, 2026-12-31 (0.6, Android Auto):** it caught music starting itself. It also kept music off that had been playing: the car pauses the music to *read* a message and opens the microphone seconds later, so at microphone time it looked quiet. 0.7 remembers which player was cut off by another sound. On the emulator, 0.6 showed that bug and 0.7 fixed it, and music a person had paused still stayed off. **0.7 has not been in a real car yet.** To know that something interrupted the music, it now also hears *that* a sound started and what kind it was, never what it said.
 
 ## Where things are
 

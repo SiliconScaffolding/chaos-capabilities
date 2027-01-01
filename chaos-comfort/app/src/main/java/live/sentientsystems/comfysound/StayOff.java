@@ -44,6 +44,15 @@ public final class StayOff extends NotificationListenerService {
     private final AudioManager.AudioRecordingCallback onMic = new AudioManager.AudioRecordingCallback() {
         @Override public void onRecordingConfigChanged(List<AudioRecordingConfiguration> c) { micOpen = c != null && !c.isEmpty(); talk(); }
     };
+    /** 🔊 Another sound began (a message read aloud, a ringtone). Android says only that there is one and what kind, never whose or what. */
+    private final AudioManager.AudioPlaybackCallback onSound = new AudioManager.AudioPlaybackCallback() {
+        private List<AudioPlaybackConfiguration> before = new ArrayList<>();
+        @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> c) {
+            List<AudioPlaybackConfiguration> sounds = c == null ? new ArrayList<>() : new ArrayList<>(c);
+            for (AudioPlaybackConfiguration s : sounds) if (!before.contains(s)) { bouncer.soundStarted(now()); break; }
+            before = sounds;
+        }
+    };
     private final AudioDeviceCallback onDevice = new AudioDeviceCallback() {
         // Android calls this once at the start with everything already plugged in; that first list is not news.
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
@@ -68,6 +77,7 @@ public final class StayOff extends NotificationListenerService {
         sessions.addOnActiveSessionsChangedListener(onSessions, me, hands);
         watch(sessions.getActiveSessions(me));
         audio.registerAudioRecordingCallback(onMic, hands);
+        audio.registerAudioPlaybackCallback(onSound, hands);
         if (Build.VERSION.SDK_INT >= 31) {
             AudioManager.OnModeChangedListener l = m -> { inCall = m != AudioManager.MODE_NORMAL; talk(); };
             audio.addOnModeChangedListener(getMainExecutor(), l);
@@ -88,6 +98,7 @@ public final class StayOff extends NotificationListenerService {
         running = false; devicesSettled = false;
         sessions.removeOnActiveSessionsChangedListener(onSessions);
         audio.unregisterAudioRecordingCallback(onMic);
+        audio.unregisterAudioPlaybackCallback(onSound);
         if (Build.VERSION.SDK_INT >= 31 && onCall != null) audio.removeOnModeChangedListener((AudioManager.OnModeChangedListener) onCall);
         audio.unregisterAudioDeviceCallback(onDevice);
         unregisterReceiver(onUpdate);
@@ -100,7 +111,7 @@ public final class StayOff extends NotificationListenerService {
         if (list != null) for (MediaController c : list) live.add(c.getSessionToken());
         for (Iterator<Watched> it = watching.values().iterator(); it.hasNext(); ) {
             Watched w = it.next();
-            if (!live.contains(w.player.getSessionToken())) { w.player.unregisterCallback(w); bouncer.stopped(w.player.getPackageName()); it.remove(); }
+            if (!live.contains(w.player.getSessionToken())) { w.player.unregisterCallback(w); bouncer.stopped(w.player.getPackageName(), now()); it.remove(); }
         }
         if (list != null) for (MediaController c : list) if (!watching.containsKey(c.getSessionToken())) {
             Watched w = new Watched(c);
@@ -119,7 +130,7 @@ public final class StayOff extends NotificationListenerService {
             if (on == was) return;
             was = on;
             String app = player.getPackageName();
-            if (!on) bouncer.stopped(app);
+            if (!on) bouncer.stopped(app, now());
             else if (prefs().getBoolean("on", true) && bouncer.startedShouldPause(app, now())) { player.getTransportControls().pause(); note(app); }
         }
     }
