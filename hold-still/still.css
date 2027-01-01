@@ -1,0 +1,10 @@
+/* 🛑 Nothing on this site gets to move by itself. */
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+blink, marquee { text-decoration: none !important; }
+/* still.js puts this on anything that keeps blinking anyway. Gone beats flashing. */
+[data-hold-still] { visibility: hidden !important; }
+[data-hold-still] * { visibility: hidden !important; }

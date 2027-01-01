@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Hold Still",
+  "version": "1.0",
+  "description": "Click once on a website that blinks at you. It stops, and stays stopped every time you go back.",
+  "action": { "default_title": "Make this website hold still", "default_icon": { "128": "icon.png" } },
+  "icons": { "128": "icon.png" },
+  "background": { "service_worker": "button.js" },
+  "permissions": ["activeTab", "scripting"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

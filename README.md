@@ -17,6 +17,7 @@ Take what you need. No accounts, no telemetry, no crip tax.
 |---|---|---|
 | **chaos-capture** | Floating speech-to-text button for Windows: click or hotkey, talk, text pastes into ANY app. Local model (free, private, works on a mid GPU or CPU). Born the day a broken hand met a world with no dictation. | 🚧 porting from the house build |
 | **headset-priority** | Tiny watcher that re-asserts YOUR chosen mic (hearing aids, headset) as Windows default the moment it reconnects — because Windows silently forgets, and you shouldn't have to re-pick it in every app, every time. | 🚧 porting |
+| **[hold-still](hold-still/)** | Browser button for websites that flash or strobe. Click once: that site stops moving and stays stopped, and anything that keeps flashing gets hidden. | 🆕 new, tested on pretend pages |
 | *(more as we hit more walls)* | | |
 
 ## Design principles (learned the hard way, non-negotiable here)
