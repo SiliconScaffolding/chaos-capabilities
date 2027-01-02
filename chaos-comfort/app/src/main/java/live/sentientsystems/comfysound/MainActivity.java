@@ -49,6 +49,8 @@ public final class MainActivity extends Activity {
     private Switch stayOff, updates;
     private TextView stayOffStatus, stayOffLog;
     private Button stayOffDoor;
+    private LinearLayout newSoundBox;   // 🕰️ after an update: "it sounds like before; tap for louder"
+    private TextView louderEars, louderSpeaker, louderHint;
     private Button[] strengthButtons = new Button[3];
     private boolean loading = false;   // true while we are filling the screen in, so that does not count as a change
 
@@ -107,7 +109,9 @@ public final class MainActivity extends Activity {
         // a "Not running" status is also the button that fixes it
         status.setOnClickListener(v -> { if (s.on && !SoundService.isRunning()) SoundService.requestApply(this); });
         col.addView(status);
+        col.addView(newSoundCard());
         col.addView(awakeRow());
+        col.addView(louderRows());
         // 📢🎧 which set of settings the sliders below are changing (Route.java)
         routeLine = text("", 17, PURPLE, true);
         routeLine.setPadding(0, 0, 0, dp(12));
@@ -118,7 +122,7 @@ public final class MainActivity extends Activity {
         // ---- the ceiling: first, because it is the safety part
         col.addView(heading("The ceiling"));
         col.addView(text("Loud sounds are pressed against this limit. It is always on while Chaos Comfort is on. "
-                + "Lower is gentler.", 16, SOFT, false));
+                + "Lower is gentler, and quieter.", 16, SOFT, false));
         ceilingLabel = text("", 18, INK, true);
         col.addView(ceilingLabel);
         SeekBar ceiling = slider((int) (Leveler.CEILING_MAX_DB - Leveler.CEILING_MIN_DB),
@@ -131,7 +135,7 @@ public final class MainActivity extends Activity {
 
         // ---- the leveler
         col.addView(heading("Even out loud and quiet"));
-        leveler = toggle("Even things out", "Quiet voices come up and sudden loud things come down, so you are "
+        leveler = toggle("Even things out", "Quiet things come up close to the loud ones, so you are "
                 + "not riding the volume buttons.");
         col.addView(leveler);
         LinearLayout row = new LinearLayout(this);
@@ -222,6 +226,63 @@ public final class MainActivity extends Activity {
             awakeBox.addView(settings);
         }
         return awakeBox;
+    }
+
+    /** 🕰️ Only on a phone updated from 0.7 or older. Nothing gets louder until this is tapped, and then it rises slowly. */
+    private View newSoundCard() {
+        newSoundBox = new LinearLayout(this);
+        newSoundBox.setOrientation(LinearLayout.VERTICAL);
+        newSoundBox.addView(heading("Too quiet?"));
+        newSoundBox.addView(text("The old settings made loud sound quieter than your phone plays it. The new ones don't. "
+                + "Right now it still sounds the way it did before the update. Tap when you're ready: it gets louder slowly, "
+                + "over several seconds.", 16, SOFT, false));
+        Button b = bigButton("Use the louder sound");
+        b.setOnClickListener(v -> { s.oldSound = false; changed(); });
+        newSoundBox.addView(b);
+        return newSoundBox;
+    }
+
+    /** ➕ Louder: one row for the ears, one for the speaker. Plain buttons, small steps, a firm end. */
+    private View louderRows() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(heading("Louder"));
+        box.addView(text("For when the volume buttons have run out. Ears and speaker each keep their own.", 16, SOFT, false));
+        louderEars = text("", 18, INK, true);
+        louderSpeaker = text("", 18, INK, true);
+        box.addView(louderEars);
+        box.addView(louderButtons("earbuds and hearing aids", true));
+        box.addView(louderSpeaker);
+        box.addView(louderButtons("the phone's speaker", false));
+        louderHint = text("", 16, INK, false);
+        box.addView(louderHint);
+        box.addView(text("Louder for longer is harder on ears. Use the lowest step that works. Songs that are already very "
+                + "loud can't go much higher, and the top steps can sound a little rough on loud voices.", 16, SOFT, false));
+        return box;
+    }
+
+    private View louderButtons(String where, boolean ears) {
+        LinearLayout row = new LinearLayout(this);
+        for (int by : new int[]{-1, 1}) {
+            Button b = bigButton(by < 0 ? "−  Quieter" : "+  Louder");
+            b.setContentDescription((by < 0 ? "Quieter in " : "Louder in ") + where);
+            b.setOnClickListener(v -> {
+                if (ears) s.louderEars = Leveler.clampLouder(s.louderEars + by);
+                else s.louderSpeaker = Leveler.clampLouder(s.louderSpeaker + by);
+                changed();
+            });
+            row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return row;
+    }
+
+    private Button bigButton(String words) {
+        Button b = new Button(this);
+        b.setText(words);
+        b.setTextSize(17);
+        b.setMinHeight(dp(56));
+        b.setAllCaps(false);
+        return b;
     }
 
     /** 🛑▶️ Stay off (Ren, 2026-12-30): music and video that were off stay off. Works even when the sound switch above is off. */
@@ -344,7 +405,7 @@ public final class MainActivity extends Activity {
                     + (picked ? ", chosen" : ""));
         }
         View root = getWindow().getDecorView();
-        ((SeekBar) root.findViewWithTag("ceiling")).setProgress((int) (s.ceilingDb - Leveler.CEILING_MIN_DB));
+        ((SeekBar) root.findViewWithTag("ceiling")).setProgress((int) (Leveler.clampCeiling(s.ceilingDb) - Leveler.CEILING_MIN_DB));
         ((SeekBar) root.findViewWithTag("boost")).setProgress((int) s.maxBoostDb);
         for (int ear = 0; ear < 2; ear++) {
             for (int i = 0; i < HearingShape.FREQS.length; i++) {
@@ -355,6 +416,13 @@ public final class MainActivity extends Activity {
         }
         labelCeiling();
         labelBoost();
+        newSoundBox.setVisibility(s.oldSound ? View.VISIBLE : View.GONE);
+        louderEars.setText("🎧 Ears: " + louderWords(s.louderEars));
+        louderSpeaker.setText("📢 Speaker: " + louderWords(s.louderSpeaker));
+        boolean low = s.ceilingDb < Leveler.CEILING_MAX_DB;
+        louderHint.setVisibility(low ? View.VISIBLE : View.GONE);
+        louderHint.setText("Your ceiling is set to " + (int) s.ceilingDb + " dB, and that holds loud sound down too. "
+                + "Slide the ceiling (further down) to the right for more.");
         String problem = SoundService.lastProblem();
         if (problem != null) {
             status.setTextColor(Color.rgb(0xFF, 0xB4, 0x54));
@@ -376,8 +444,8 @@ public final class MainActivity extends Activity {
             status.setText("Off. The phone sounds the way it always does.");
         }
         routeLine.setText("Sound is going to " + s.route.words + ". The settings below are for that, "
-                + (s.route == Route.SPEAKER ? "and earbuds and hearing aids keep their own (gentler) ones."
-                                            : "and the phone's speaker keeps its own (louder) ones."));
+                + (s.route == Route.SPEAKER ? "and earbuds and hearing aids keep their own."
+                                            : "and the phone's speaker keeps its own."));
         // 🔋 shown until Android's exemption is given; once it is, the whole row steps out of the way
         awakeBox.setVisibility(mayBePutToSleep() ? View.VISIBLE : View.GONE);
         loading = false;
@@ -390,10 +458,14 @@ public final class MainActivity extends Activity {
         }
     };
 
+    private static String louderWords(int steps) {
+        return steps == 0 ? "0, no extra" : steps + " of " + Leveler.LOUDER_MAX + (steps == Leveler.LOUDER_MAX ? " (the most)" : "");
+    }
+
     private void labelCeiling() {
-        int steps = (int) (Leveler.CEILING_MAX_DB - s.ceilingDb);
-        ceilingLabel.setText("Ceiling: " + (int) s.ceilingDb + " dB"
-                + (steps >= 11 ? "  (very gentle)" : steps >= 5 ? "  (gentle)" : "  (near full)"));
+        int db = (int) Leveler.clampCeiling(s.ceilingDb), steps = (int) Leveler.CEILING_MAX_DB - db;
+        ceilingLabel.setText("Ceiling: " + db + " dB"
+                + (steps >= 9 ? "  (very gentle, quiet)" : steps >= 3 ? "  (gentle)" : "  (near full)"));
     }
 
     private void labelBoost() {

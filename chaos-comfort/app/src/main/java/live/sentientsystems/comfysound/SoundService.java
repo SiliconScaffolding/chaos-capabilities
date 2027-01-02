@@ -12,6 +12,7 @@ import android.database.ContentObserver;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.MediaRouter;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -68,9 +69,26 @@ public final class SoundService extends Service {
         @Override public void run() {
             if (!Settings.load(SoundService.this).on) return;
             if (!ENGINE.isRunning()) putItBack("watchdog: the effect was not working");
+            else followTheSound("watchdog");
             main.postDelayed(this, WATCH_EVERY_MS);
         }
     };
+    /** 🎧📢 If the sound now goes somewhere else, switch to that place's settings AT ONCE, starting from the phone's own
+     *  sound. Plugging in, a call going to speakerphone and picking another output all end up here. */
+    private void followTheSound(String why) {
+        Settings s = Settings.load(this);
+        if (!s.on || ENGINE.route() == null || s.route == ENGINE.route()) return;
+        Log.i(TAG, "the sound moved to " + s.route + " (" + why + ")");
+        if (ENGINE.apply(s) == null) appliedShift = s.volumeShiftDb;
+        tellTheScreen();
+    }
+    private final Runnable moved = () -> followTheSound("call or output change");
+    private final MediaRouter.SimpleCallback outputs = new MediaRouter.SimpleCallback() {
+        @Override public void onRouteSelected(MediaRouter r, int type, MediaRouter.RouteInfo info) { main.post(moved); }
+    };
+    // Android 12 and up: a call starting, ending, or moving to speakerphone (kept as Object for older phones)
+    private Object callMode, callDevice;
+
     private final Runnable routeChanged = () -> {
         // a new output can come up without our effect on it, so re-attach even if it looks fine
         if (Settings.load(this).on) putItBack("the sound route changed");
@@ -168,6 +186,15 @@ public final class SoundService extends Service {
         routesSince = System.currentTimeMillis();
         getSystemService(AudioManager.class).registerAudioDeviceCallback(routes, main);
         appliedShift = Settings.load(this).volumeShiftDb;
+        getSystemService(MediaRouter.class).addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, outputs);
+        if (Build.VERSION.SDK_INT >= 31) {
+            AudioManager am = getSystemService(AudioManager.class);
+            AudioManager.OnModeChangedListener m = mode -> moved.run();
+            AudioManager.OnCommunicationDeviceChangedListener d = device -> moved.run();
+            am.addOnModeChangedListener(getMainExecutor(), m);
+            am.addOnCommunicationDeviceChangedListener(getMainExecutor(), d);
+            callMode = m; callDevice = d;
+        }
         getContentResolver().registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, volumes);
         Log.i(TAG, "watching; route " + Settings.load(this).route + ", volume shift " + appliedShift + " dB");
     }
@@ -178,6 +205,14 @@ public final class SoundService extends Service {
         main.removeCallbacks(watchdog);
         main.removeCallbacks(routeChanged);
         main.removeCallbacks(volumeChanged);
+        main.removeCallbacks(moved);
+        try { getSystemService(MediaRouter.class).removeCallback(outputs); } catch (Throwable ignored) {}
+        if (Build.VERSION.SDK_INT >= 31 && callMode != null) {
+            AudioManager am = getSystemService(AudioManager.class);
+            am.removeOnModeChangedListener((AudioManager.OnModeChangedListener) callMode);
+            am.removeOnCommunicationDeviceChangedListener((AudioManager.OnCommunicationDeviceChangedListener) callDevice);
+            callMode = callDevice = null;
+        }
         try { getSystemService(AudioManager.class).unregisterAudioDeviceCallback(routes); } catch (Throwable ignored) {}
         try { getContentResolver().unregisterContentObserver(volumes); } catch (Throwable ignored) {}
     }
@@ -194,17 +229,17 @@ public final class SoundService extends Service {
         }
         if (!output) return;
         Log.i(TAG, "sound output " + what + ":" + names);
+        main.post(moved);                                  // the right settings now
         main.removeCallbacks(routeChanged);
-        main.postDelayed(routeChanged, ROUTE_SETTLE_MS);
+        main.postDelayed(routeChanged, ROUTE_SETTLE_MS);   // and a fresh hold once it has settled
     }
 
-    /** Let go and take hold again. If the phone says no, keep the honest "Not working" on screen
+    /** Take hold again (the new hold first, then let go of the old one). If the phone says no, keep the honest "Not working" on screen
      *  and keep trying on the next watchdog tick, instead of switching off for good. */
     private void putItBack(String why) {
         Settings s = Settings.load(this);
         if (!s.on) return;
-        ENGINE.release();
-        String problem = ENGINE.apply(s);
+        String problem = ENGINE.apply(s, true);
         putBack++;
         if (problem == null) {
             appliedShift = s.volumeShiftDb;

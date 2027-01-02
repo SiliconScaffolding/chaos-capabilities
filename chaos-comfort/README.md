@@ -5,8 +5,9 @@
 An Android app that makes the phone's own sound easier on the ears, for everything the phone plays:
 
 1. **A ceiling.** Loud sounds are pressed against a limit. Always on while the app is on.
-2. **A leveler.** Quiet voices come up, sudden loud things come down (Gentle / Medium / Strong). In the car, your music and your map finally agree with each other.
+2. **A leveler.** Quiet things come up close to the loud ones (Gentle / Medium / Strong). Since 0.8 it does that by lifting the quiet, not by pulling the loud down. In the car, your music and your map finally agree with each other.
 3. **A tone shape from your hearing chart.** Type the numbers from an audiogram, per ear; the pitches you hear less well are turned up relative to the others.
+4. **Louder** (new in 0.8). Four small steps for when the volume buttons have run out. Ears and speaker each keep their own.
 
 Built by Ace (Claude Fable 5.2), 2026-12-10. Named by Ren on 2026-12-13 ("since you said comfy-sound"); the working title was Comfy Sound, which is why the code package is still called `comfysound`.
 
@@ -21,7 +22,7 @@ There is no internet permission and no microphone permission. Nothing leaves the
 | | |
 |---|---|
 | ✅ Compiles against Android's real `DynamicsProcessing` API | so the calls exist as written |
-| ✅ 12 safety tests on the maths (and they go red when the cap is removed: checked) | no boost over the cap, nothing steady over the ceiling, flat chart = no change |
+| ✅ safety tests on the maths (and they go red when the cap is removed: checked) | no boost over the cap, nothing steady over the ceiling, flat chart = no change |
 | ❓ Does this phone accept the effect on "everything" (session 0)? | not known until it runs; if it refuses, the screen says so in a sentence |
 | ❓ **Does it reach Bluetooth hearing aids** (ASHA / LE Audio)? | **not known. First thing to test.** |
 | ❓ Does Samsung keep the service alive overnight? | not known |
@@ -29,12 +30,37 @@ There is no internet permission and no microphone permission. Nothing leaves the
 
 ## The safety design, in plain words
 
-- **The ceiling is always on** when the app is on, even with both other parts off. Default is 6 dB under full scale.
-- **Shape, not louder.** The chart boosts are measured from the pitch that needs the *least* help, which gets zero. A flat chart changes nothing. Overall loudness stays with the volume buttons.
+- **The ceiling is always on** when the app is on, even with both other parts off. It is 6 dB under full scale, and that is also as high as it goes. It presses on *average* energy, 10 to 1: it is not a wall, and single drum hits can still poke through (measured below).
+- **The chart shapes, it doesn't add loudness.** The chart boosts are measured from the pitch that needs the *least* help, which gets zero. A flat chart changes nothing.
 - **A cap on every boost**: the person's own setting (default 12 dB), and never more than 20 dB whatever the setting says.
-- **The leveler's lift is capped** at 12 dB, so it cannot become a volume booster.
+- **The leveler's lift is capped** at 13 dB, only quiet sound gets that much, and it shrinks to nothing as sound gets loud.
+- **Louder has a firm end: 4 steps of 1 dB, off by default.** On an ordinary streamed song the steps add 1.0, 1.8, 2.4 and 2.8 dB; a fifth and sixth would add about 0.1 each and the rest would be distortion. It sits *in front of* the ceiling, each step lowers the ceiling a little, and nothing can play past the phone's own full scale.
+- **Nothing jumps.** Loudness rises at most 1.5 dB a second and may fall faster. When sound moves between speaker and ears it starts again from the phone's own sound, so one's Louder never lands in the other.
+- **An update never makes it louder by itself.** A phone that had 0.7 or older keeps exactly the old sound until you tap **Use the louder sound**.
+- **Louder for longer is harder on ears.** The screen says so, next to the buttons.
 - **No silent failure.** If the phone refuses the effect, the app switches itself off and shows the reason. The status line always says whether it is really working.
 - **One tap off** from the notification, without opening the app.
+
+## 🔊 What changed in 0.8, and which promises changed with it
+
+Before 0.8 this page promised "shape, not louder", a small cap on the leveler's lift, and "never looser". The app kept those promises by turning loud sound **down** and not giving it back. For anybody whose volume is already at the top, that isn't safety: it is sound they can't get back. So the promise is now **"never quieter than with Comfort off, unless you lower the ceiling"**, with the limits above around it, and the tests check the new promises (one checks that 0.7 fails).
+
+Change in loudness against Comfort **off**, in dB, run through Android's own compressor code (`docs/sim_2027-01-01/`):
+
+| | ordinary streamed song | very loud song | speech | two songs 12 dB apart end up |
+|---|---|---|---|---|
+| 0.7 ears, Gentle / Medium / Strong | -0.7 / **-5.9** / -12.4 | -3.6 / **-9.9** / -17.3 | +1.2 / **-3.1** / -8.4 | 7.1 / 4.8 / 3.0 apart |
+| 0.7 speaker, Gentle / Medium / Strong | +1.5 / +0.1 / -4.8 | -1.4 / -3.9 / -9.9 | +3.3 / +2.8 / -1.0 | 8.6 / 7.2 / 3.6 apart |
+| **0.8 both, Gentle / Medium / Strong** | +3.2 / +3.2 / +3.9 | 0 / 0 / +0.1 | +5.4 / +5.5 / +6.6 | 7.5 / 6.0 / 5.0 apart |
+| **0.8 Medium, Louder 4** | +6.0 | +0.5 | +9.4 | 4.8 apart |
+
+**Checked in a running app too:** the sound coming out of an Android 16 emulator (speaker side, Medium) moved by +0.5 (0.7), +3.1 (0.8) and +5.9 (0.8, Louder 4) on the song, and by -0.2 (0.8) and +0.4 (Louder 4) on the very loud one. Updating over 0.7, tapping the button, and going back with the undo app were recorded there as well: every rise was a slow slope. **0.8 has not run on a real phone yet**, and the ears side has not been heard by anything but the simulation.
+
+**The price.** 0.7 hardly ever clipped. 0.8 at Louder 0 leaves the ordinary song clean (one clipped moment in ten seconds) and clips short moments of a very loud one (about 12 a second, 52 dB under the music). Louder 4 clips more: 12 moments a second on the song (39 dB under it) and 20 on loud speech (20 dB under it), which can sound rough. 0.8 is also a little less evening at Medium and Strong than 0.7 was.
+
+**Not covered by the promise:** a steady blare louder than about -7 dB average (a full-scale test tone) is still pressed down. And where Android turns the volume down *before* the effect, the app has to guess by how much (`Volume.java`); a wrong guess makes it quieter. At full volume there is nothing to guess.
+
+**Calls.** An ordinary carrier call normally goes straight from the phone's radio to the speaker, past the part of Android this effect sits in, so Comfort shouldn't be able to change it (read in Android's source, not measured). Internet calls (apps) can: on the emulator a call-type sound on speakerphone ran straight through the effect. Real phones often give call sound its own path, so it depends on the phone. Until 0.7 the app also picked the *ears* settings whenever anything you wear was connected, even if the sound was on the speaker. 0.8 asks Android where the sound really goes (Android 13 and up).
 
 ## First test on a real phone (it has never run on one)
 
@@ -67,6 +93,7 @@ Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that sta
 
 - `app/src/main/java/.../HearingShape.java`: chart numbers → boosts (plain maths, tested)
 - `app/src/main/java/.../Leveler.java`: the leveler and ceiling numbers (plain maths, tested)
+- `app/src/main/java/.../Mix.java`: one complete setting, and the slow walk from one to the next (plain maths, tested)
 - `app/src/main/java/.../SoundEngine.java`: the only file that touches the phone's sound
 - `app/src/main/java/.../SoundService.java`: keeps it running; the notification
 - `app/src/main/java/.../MainActivity.java`: the one screen, built in code

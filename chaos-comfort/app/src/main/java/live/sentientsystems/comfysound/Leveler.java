@@ -3,16 +3,24 @@ package live.sentientsystems.comfysound;
 /**
  * 🎚️ Leveler: the numbers behind "make the quiet video and the SCREAMING ad land about the same".
  *
- * PLAIN WORDS: a compressor turns loud things down. The louder the sound is above a line
- * (the "threshold"), the more it gets turned down (the "ratio"). Then everything is nudged
- * back up a little (the "make-up") so quiet voices are easier to hear. After that comes the
- * CEILING: a strong limiter that loud sounds are pressed against.
+ * PLAIN WORDS: the leveler LIFTS quiet things, and lifts less and less as the sound gets louder, until at
+ * LOUD_POINT_DB it lifts nothing. So quiet things come up and a loud song stays as loud as the phone plays it.
+ * After that comes the CEILING: a strong limiter that loud sounds are pressed against.
  *
- * Three strengths, because "how much evening-out" is taste:
- *   0 = Gentle   1 = Medium   2 = Strong
+ * 🔊 WHY 0.8 CHANGED THIS (2027-01-01: too quiet, with the volume buttons already at the top): up to 0.7 the leveler pulled loud
+ * sound down and gave back at most 5 dB. Run through Android's own compressor (docs/sim_2027-01-01), Medium for the
+ * ears made an ordinary streamed song 5.9 dB quieter than with Comfort off, and normal speech 3.1 dB quieter.
+ * For somebody already at full volume there is no button left to get that back.
  *
- * dBFS, the unit used here: 0 is the loudest a phone can play at the current volume step;
- * -20 is quite a bit quieter; -60 is nearly silent.
+ * 🥁 WHY IT DOESN'T CRUNCH: 0.1 lifted 11.7 dB and sounded "slightly tinny". The December notes blame clipped drum
+ * hits, from a model that watched PEAKS. Android's real compressor watches AVERAGE energy in 5 ms steps, and in it
+ * 0.1 barely clips. What 0.8 does about drum hits: it takes hold in 3 ms and lets go slowly (2.5 s), so the lift is
+ * already gone when the next hit lands, instead of pumping between hits. That slow letting-go also keeps the punch.
+ *
+ * Three strengths, because "how much evening-out" is taste:  0 = Gentle   1 = Medium   2 = Strong
+ *
+ * dBFS, the unit used here: 0 is the loudest a phone can play at the current volume step; -20 is quite a bit
+ * quieter; -60 is nearly silent. These are AVERAGE (RMS) levels; drum hits poke 6 to 10 dB above them.
  *
  * No Android imports in here on purpose: plain maths, so plain tests can check it.
  */
@@ -20,81 +28,61 @@ public final class Leveler {
     private Leveler() {}
 
     public static final int GENTLE = 0, MEDIUM = 1, STRONG = 2;
+    static int clampStrength(int s) { return Math.max(GENTLE, Math.min(STRONG, s)); }
 
-    private static final float[] THRESHOLD_DB = {-30f, -35f, -40f};
-    private static final float[] RATIO        = {2f, 3f, 5f};
-
-    /** The make-up is never more than this, so the leveler cannot turn into a volume booster. */
-    /**
-     * 🥁 The most the leveler may lift everything (was 12). SAce simulated the v0.1 chain on 40 s
-     * of real music (2026-12-18 11:20): +11.7 dB of lift threw every drum hit at the ceiling
-     * faster than it could catch it, ~5.5 clips a second, and that crunch is what Ren heard as
-     * "slightly tinny". With the same clip: lift 8 → 27 clipped samples, 6 → 1, 5 → 0, and a
-     * song 20 dB quieter still ends up only 9 dB apart (the squeeze does the evening-out; the
-     * lift only sets overall loudness, which the volume buttons already do).
-     */
-    public static final float MAX_MAKEUP_DB = 5f;
-
-    /** The ceiling can be set between these. Default sits well under full scale. */
-    public static final float CEILING_MIN_DB = -24f, CEILING_MAX_DB = -1f, CEILING_DEFAULT_DB = -6f;
-
-    private static int clampStrength(int s) { return Math.max(GENTLE, Math.min(STRONG, s)); }
-
-    public static float thresholdDb(int strength) { return THRESHOLD_DB[clampStrength(strength)]; }
-    public static float ratio(int strength)       { return RATIO[clampStrength(strength)]; }
-
-    /**
-     * 📢 The SPEAKER's thresholds: higher, so loud songs are pulled down less (Ren 2026-12-18 11:42,
-     * phone speaker: "way way too quiet" to bounce around the house). Simulated on the same 40 s clip
-     * with the 5 dB lift: at -25 a loud song stays as loud as with no Comfort at all (-16.6 vs -16.0
-     * RMS), a song 12 dB quieter comes up 5 dB, and nothing clips (peak -0.2). Raising the LIFT
-     * instead brought the crunch back at every ceiling (8 dB: 98+ clipped samples), so the loudness
-     * comes from squeezing less, not from lifting more. Strong stays a bit lower: more even, quieter.
-     */
-    private static final float[] SPEAKER_THRESHOLD_DB = {-25f, -25f, -30f};
-    public static final float SPEAKER_CEILING_DEFAULT_DB = -1f;
-
-    public static float thresholdDb(int strength, Route route) {
-        return route == Route.SPEAKER ? SPEAKER_THRESHOLD_DB[clampStrength(strength)] : thresholdDb(strength);
-    }
-    public static float defaultCeilingDb(Route route) {
-        return route == Route.SPEAKER ? SPEAKER_CEILING_DEFAULT_DB : CEILING_DEFAULT_DB;
-    }
-    public static float makeupDb(int strength, Route route) {
-        float t = thresholdDb(strength, route), r = ratio(strength);
-        return Math.min(MAX_MAKEUP_DB, (-t) * (1f - 1f / r) * 0.5f);
-    }
-
-    /** 🎸 Where the bass band ends (Hz). Below this, the leveler squeezes half as hard. */
+    /** 🎸 Where the bass band ends (Hz). Bass is measured on its own, so a kick drum can't pull the voices down. */
     public static final float BASS_EDGE_HZ = 200f;
+    /** A soft "knee", so the squeeze eases in. */
+    public static final float KNEE_DB = 6f;
+    /** The ceiling's own squeeze: 10 to 1, close to a wall. */
+    public static final float LIMITER_RATIO = 10f;
+
+    // ------------------------------------------------------------------ 0.8: never quieter than off
+
+    /** Where the lift has shrunk to nothing. Everything quieter than this comes out at least as loud as it went in.
+     *  Very loud modern songs sit right around here; only a steadier, louder blare (a test tone) is pulled down. */
+    public static final float LOUD_POINT_DB = -7f;
+    private static final float[] LIFT_DB = {8f, 12f, 13f};
+    private static final float[] RATIO   = {2f, 2f, 2.5f};
+    public static final float ATTACK_MS = 3f, RELEASE_MS = 2500f;
+
+    /** The most the leveler itself may lift anything, and only quiet things ever get all of it. */
+    public static final float MAX_LIFT_DB = 13f;
+
+    public static float liftDb(int strength) { return Math.min(MAX_LIFT_DB, LIFT_DB[clampStrength(strength)]); }
+    public static float ratio(int strength)  { return RATIO[clampStrength(strength)]; }
+    /** Worked out, not chosen: the line that makes the lift run out exactly at LOUD_POINT_DB. */
+    public static float thresholdDb(int strength) { return LOUD_POINT_DB - liftDb(strength) / (1f - 1f / ratio(strength)); }
 
     /**
-     * 🎸 The bass band's squeeze: halfway between "no squeeze" (1) and the main ratio.
-     * Why (Ren, 2026-12-18 11:19, through the phone speaker: "slightly tinny... maybe the
-     * compression is weird?"): with ONE band for everything, kick drums and bass lines carry
-     * most of the energy, so they trip the leveler for the whole sound and get pressed hardest,
-     * and less bass reads as tinny. A gentler bass band keeps the body of the sound.
+     * ➕ "Louder": for somebody who has run out of volume buttons. Steps of 1 dB, 0 to 4, on top of everything above.
+     * WHY 4 IS THE END: measured on a streamed song, steps 1 to 4 add 1.0, 1.8, 2.4 and 2.8 dB. Steps 5 and 6 would add
+     * 0.1 each: the phone's own full scale is the wall, and past 4 a person would get distortion instead of loudness.
      */
-    public static float bassRatio(int strength)   { return 1f + (ratio(strength) - 1f) * 0.5f; }
+    public static final int LOUDER_MAX = 4;
+    public static int clampLouder(int steps) { return Math.max(0, Math.min(LOUDER_MAX, steps)); }
+    /** Each Louder step also lowers the ceiling a little, so louder is never looser. */
+    public static final float CEILING_PER_LOUDER_STEP_DB = 0.25f;
 
-    /** How much everything is lifted after squeezing: half of what the squeeze took off the very loudest sound. */
-    public static float makeupDb(int strength) {
-        float t = thresholdDb(strength), r = ratio(strength);
-        return Math.min(MAX_MAKEUP_DB, (-t) * (1f - 1f / r) * 0.5f);
-    }
+    /** The ceiling can be set between these. -6 is now the top (it was -1): the ceiling measures average energy, so at
+     *  -1 it did nothing at all, and hits went over the phone's full scale uncaught. */
+    public static final float CEILING_MIN_DB = -24f, CEILING_MAX_DB = -6f;
+    public static float clampCeiling(float db) { return Math.max(CEILING_MIN_DB, Math.min(CEILING_MAX_DB, db)); }
 
-    public static float clampCeiling(float ceilingDb) {
-        return Math.max(CEILING_MIN_DB, Math.min(CEILING_MAX_DB, ceilingDb));
-    }
+    // ------------------------------------------------------------------ 0.7, kept whole
 
     /**
-     * What comes out for a steady sound that goes in at inDb, in the ideal case.
-     * (Real limiters let very fast spikes poke a little past the ceiling for an instant;
-     * this is the steady answer, and it is what the tests hold us to.)
+     * 🕰️ The sound as it was in 0.7. An update must never blast anybody, so a phone that had 0.7 keeps exactly this
+     * until the person taps "Use the louder sound" (MainActivity). Numbers unchanged on purpose.
      */
-    public static float steadyOutDb(float inDb, int strength, float ceilingDb) {
-        float t = thresholdDb(strength), r = ratio(strength);
-        float squeezed = inDb <= t ? inDb : t + (inDb - t) / r;
-        return Math.min(clampCeiling(ceilingDb), squeezed + makeupDb(strength));
+    static final class Old {
+        private static final float[] EARS = {-30f, -35f, -40f}, SPEAKER = {-25f, -25f, -30f}, RATIO = {2f, 3f, 5f};
+        static final float MAX_MAKEUP_DB = 5f, CEILING_MAX_DB = -1f, ATTACK_MS = 50f, RELEASE_MS = 500f;
+        static float thresholdDb(int st, Route r) { return (r == Route.SPEAKER ? SPEAKER : EARS)[clampStrength(st)]; }
+        static float ratio(int st) { return RATIO[clampStrength(st)]; }
+        static float bassRatio(int st) { return 1f + (ratio(st) - 1f) * 0.5f; }
+        static float makeupDb(int st, Route r) { return Math.min(MAX_MAKEUP_DB, -thresholdDb(st, r) * (1f - 1f / ratio(st)) * 0.5f); }
+        static float defaultCeilingDb(Route r) { return r == Route.SPEAKER ? -1f : -6f; }
+        static float clampCeiling(float db) { return Math.max(CEILING_MIN_DB, Math.min(CEILING_MAX_DB, db)); }
     }
 }

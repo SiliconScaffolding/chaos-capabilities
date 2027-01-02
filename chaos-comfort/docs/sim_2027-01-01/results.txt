@@ -1,0 +1,17 @@
+change in loudness (LU) against Comfort OFF; (moments per second with any clipping / clipped energy in dB under the sound)
+0.1 Medium (the crunchy one)   loud  -5.0 ( 0.0/ -81) song  -0.6 ( 0.0/ -68) song-12  +7.3 ( 0.0/-120) speech  +2.5 ( 0.0/-120) speech-12  +9.9 ( 0.0/-120)  songs 12 apart -> 4.0
+0.7 ears Gentle                loud  -3.6 ( 0.0/-120) song  -0.7 ( 0.0/-120) song-12  +4.2 ( 0.0/-120) speech  +1.2 ( 0.0/-120) speech-12  +4.9 ( 0.0/-120)  songs 12 apart -> 7.1
+0.7 ears Medium                loud  -9.9 ( 0.0/-120) song  -5.9 ( 0.0/-120) song-12  +1.3 ( 0.0/-120) speech  -3.1 ( 0.0/-120) speech-12  +3.7 ( 0.0/-120)  songs 12 apart -> 4.8
+0.7 ears Strong                loud -17.3 ( 0.0/-120) song -12.4 ( 0.0/-120) song-12  -3.3 ( 0.0/-120) speech  -8.4 ( 0.0/-120) speech-12  +0.4 ( 0.0/-120)  songs 12 apart -> 3.0
+0.7 speaker Gentle             loud  -1.4 ( 0.1/ -41) song  +1.5 ( 0.0/-120) song-12  +4.9 ( 0.0/-120) speech  +3.3 ( 0.0/-120) speech-12  +5.0 ( 0.0/-120)  songs 12 apart -> 8.6
+0.7 speaker Medium             loud  -3.9 ( 0.1/ -39) song  +0.1 ( 0.0/-120) song-12  +4.9 ( 0.0/-120) speech  +2.8 ( 0.0/-120) speech-12  +5.0 ( 0.0/-120)  songs 12 apart -> 7.2
+0.7 speaker Strong             loud  -9.9 ( 0.0/ -51) song  -4.8 ( 0.0/-120) song-12  +3.6 ( 0.0/-120) speech  -1.0 ( 0.0/-120) speech-12  +4.9 ( 0.0/-120)  songs 12 apart -> 3.6
+0.8 Gentle, Louder 0           loud  -0.0 (11.8/ -52) song  +3.2 ( 0.1/ -65) song-12  +7.6 ( 0.0/-120) speech  +5.4 ( 0.1/ -75) speech-12  +8.0 ( 0.0/-120)  songs 12 apart -> 7.5
+0.8 Gentle, Louder 2           loud  +0.6 (29.3/ -38) song  +5.0 ( 3.7/ -48) song-12  +9.6 ( 0.0/-120) speech  +7.4 (11.2/ -31) speech-12 +10.0 ( 0.0/-120)  songs 12 apart -> 7.4
+0.8 Gentle, Louder 4           loud  +0.5 (24.8/ -38) song  +6.0 (11.9/ -39) song-12 +11.6 ( 0.0/-120) speech  +9.4 (19.9/ -21) speech-12 +12.0 ( 0.0/-120)  songs 12 apart -> 6.3
+0.8 Medium, Louder 0           loud  -0.0 (11.8/ -52) song  +3.2 ( 0.1/ -65) song-12  +9.2 ( 0.0/-120) speech  +5.5 ( 0.2/ -69) speech-12 +11.1 ( 0.0/-120)  songs 12 apart -> 6.0
+0.8 Medium, Louder 2           loud  +0.6 (29.3/ -38) song  +5.0 ( 3.7/ -48) song-12 +11.2 ( 0.0/-120) speech  +7.5 (11.4/ -30) speech-12 +13.1 ( 0.0/-120)  songs 12 apart -> 5.8
+0.8 Medium, Louder 4           loud  +0.5 (24.8/ -38) song  +6.0 (11.9/ -39) song-12 +13.2 ( 0.0/-120) speech  +9.4 (20.0/ -20) speech-12 +15.1 ( 0.0/-120)  songs 12 apart -> 4.8
+0.8 Strong, Louder 0           loud  +0.1 (14.8/ -49) song  +3.9 ( 0.6/ -57) song-12 +10.9 ( 0.0/-120) speech  +6.6 ( 5.5/ -40) speech-12 +12.6 ( 0.0/-120)  songs 12 apart -> 5.0
+0.8 Strong, Louder 2           loud  +0.8 (32.1/ -37) song  +5.6 ( 7.9/ -43) song-12 +12.9 ( 0.0/-120) speech  +8.6 (16.5/ -23) speech-12 +14.6 ( 0.0/-120)  songs 12 apart -> 4.7
+0.8 Strong, Louder 4           loud  +0.6 (27.7/ -37) song  +6.4 (15.7/ -38) song-12 +14.9 ( 0.1/ -67) speech +10.1 (23.9/ -19) speech-12 +16.6 ( 0.0/-120)  songs 12 apart -> 3.5

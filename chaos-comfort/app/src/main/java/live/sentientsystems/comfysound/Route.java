@@ -1,8 +1,13 @@
 package live.sentientsystems.comfysound;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.os.Build;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 📢🎧 Route: where the phone's sound is going right now, in the two kinds that need different
@@ -15,9 +20,10 @@ import android.media.AudioManager;
  * matters most. So each kind keeps its own settings, and the right ones apply by themselves when
  * the sound moves (SoundService re-applies on every route change).
  *
- * The rule, kept simple on purpose: if anything you wear is connected (Bluetooth, hearing aids,
- * a wired or USB headset), the sound is going to your EARS; otherwise it's the SPEAKER. When in
- * doubt it says EARS, because that is the side with the stricter ceiling.
+ * The rule: ask the phone where its sound is REALLY going (Android 13 and up). Until 0.7 this only asked "is anything
+ * you wear connected?", so a call put on speakerphone while hearing aids were connected got the EARS settings, the
+ * quieter ones, on the speaker. Older phones can't answer that question, so they keep the old rule: anything worn is
+ * connected means EARS. When in doubt it says EARS.
  */
 public enum Route {
     SPEAKER("📢 the phone's speaker"),
@@ -30,25 +36,33 @@ public enum Route {
 
     public static Route now(Context c) {
         try {
-            AudioManager am = c.getSystemService(AudioManager.class);
-            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                if (isWorn(d.getType())) return EARS;
-            }
+            for (int type : typesInUse(c)) if (isWorn(type)) return EARS;
             return SPEAKER;
         } catch (Throwable t) {
             return EARS;   // can't tell: take the safer side
         }
     }
 
+    /** The kinds of output the phone's sound is going to. During a call Android moves ordinary sound to wherever the
+     *  call is, and this follows it. */
+    private static List<Integer> typesInUse(Context c) {
+        AudioManager am = c.getSystemService(AudioManager.class);
+        List<Integer> types = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) {
+            for (AudioDeviceInfo d : am.getAudioDevicesForAttributes(
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())) types.add(d.getType());
+        }
+        if (types.isEmpty()) for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) types.add(d.getType());
+        return types;
+    }
+
     /** The device type music goes to among the worn outputs, or TYPE_BUILTIN_SPEAKER if none
-     *  (Volume.java). A Bluetooth aid shows up TWICE, as SCO (calls) and A2DP (music): Ren's
-     *  Phonaks were "7:R-Phonak 8:R-Phonak". SCO is only picked if nothing else is there. */
+     *  (Volume.java). A Bluetooth aid shows up TWICE, as SCO (calls) and A2DP (music).
+     *  SCO is only picked if nothing else is there. */
     public static int wornType(Context c) {
         int fallback = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
         try {
-            AudioManager am = c.getSystemService(AudioManager.class);
-            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                int t = d.getType();
+            for (int t : typesInUse(c)) {
                 if (!isWorn(t)) continue;
                 if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { fallback = t; continue; }
                 return t;

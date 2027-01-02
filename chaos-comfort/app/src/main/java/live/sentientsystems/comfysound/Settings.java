@@ -22,7 +22,12 @@ public final class Settings {
     public boolean on = false;                 // the big switch
     public boolean levelerOn = true;           // even out loud and quiet
     public int strength = Leveler.MEDIUM;
-    public float ceilingDb = Leveler.CEILING_DEFAULT_DB;
+    public float ceilingDb = Leveler.CEILING_MAX_DB;
+    /** ➕ Louder steps (0 to 4), one number per route, both always loaded so the screen can show both. */
+    public int louderEars = 0, louderSpeaker = 0;
+    public int louder() { return route == Route.SPEAKER ? louderSpeaker : louderEars; }
+    /** 🕰️ true on a phone that was updated from 0.7 and has not tapped "Use the louder sound" yet (Leveler.Old). */
+    public boolean oldSound = false;
     public boolean shapeOn = false;            // the hearing-chart tone shape
     public float maxBoostDb = 12f;
     /** chart[0] = left ear, chart[1] = right ear; six numbers each (250..8000 Hz). */
@@ -36,7 +41,12 @@ public final class Settings {
         s.on = p.getBoolean("on", false);
         s.levelerOn = p.getBoolean(s.key("levelerOn"), true);
         s.strength = p.getInt(s.key("strength"), Leveler.MEDIUM);
-        s.ceilingDb = Leveler.clampCeiling(p.getFloat(s.key("ceilingDb"), Leveler.defaultCeilingDb(s.route)));
+        s.ceilingDb = Leveler.Old.clampCeiling(p.getFloat(s.key("ceilingDb"), Leveler.Old.defaultCeilingDb(s.route)));
+        s.louderEars = Leveler.clampLouder(p.getInt("louder", 0));
+        s.louderSpeaker = Leveler.clampLouder(p.getInt("spk_louder", 0));
+        // "on" is written by every version the first time anything is changed, so a phone that has it and has never
+        // heard of oldSound came from an earlier version: keep its sound until the person says otherwise
+        s.oldSound = p.getBoolean("oldSound", p.contains("on"));
         s.shapeOn = p.getBoolean(s.key("shapeOn"), false);
         s.maxBoostDb = Math.max(0f, Math.min(HearingShape.ABSOLUTE_MAX_BOOST_DB, p.getFloat("maxBoostDb", 12f)));
         for (int ear = 0; ear < 2; ear++) {
@@ -47,11 +57,15 @@ public final class Settings {
         return s;
     }
 
+    /** The numbers these settings ask the phone's sound effect for. */
+    public Mix mix() { return Mix.wanted(oldSound, levelerOn, strength, route, ceilingDb, louder(), volumeShiftDb); }
+
     /** The stored name of a per-route setting: the ears set keeps the original names. */
     private String key(String name) { return route == Route.SPEAKER ? "spk_" + name : name; }
 
     public void save(Context c) {
         SharedPreferences.Editor e = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit();
+        e.putBoolean("oldSound", oldSound).putInt("louder", louderEars).putInt("spk_louder", louderSpeaker);
         e.putBoolean("on", on).putFloat("maxBoostDb", maxBoostDb)
          .putBoolean(key("levelerOn"), levelerOn).putInt(key("strength"), strength)
          .putFloat(key("ceilingDb"), ceilingDb).putBoolean(key("shapeOn"), shapeOn);

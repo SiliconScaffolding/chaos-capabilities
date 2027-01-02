@@ -19,7 +19,8 @@ import android.media.AudioManager;
  * ONLY where the evidence says volume comes first: classic Bluetooth, wired and USB headsets. The
  * phone SPEAKER's track showed 0 dB port volume (its volume is applied later, in the hardware), and
  * LE Audio hearing aids set volume inside the aid, so shifting there would squeeze twice. If this
- * guess is ever wrong, the effect is a squeeze that is too strong: quieter, never louder.
+ * guess is ever wrong, the effect is a squeeze that is too strong: quieter, never louder. At full volume the
+ * shift is 0, so it can't cost anything there.
  */
 public final class Volume {
     private Volume() {}
