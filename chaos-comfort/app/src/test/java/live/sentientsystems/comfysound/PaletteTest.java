@@ -84,6 +84,22 @@ public class PaletteTest {
         }
     }
 
+    /** 🪟 the see-through widget over the worst wallpapers: pure white (and black, and two loud ones), at every step. */
+    @Test public void glassCanBeReadOverAnyWallpaper() {
+        for (Palette p : new Palette[]{Palette.BOLD_DARK, Palette.SOFT_DARK, Palette.TAUPE_DARK, Palette.HIGH}) for (int step = 1; step <= 4; step++) {
+            WidgetColours w = new WidgetColours(p, step);
+            double worst = 21;
+            for (int paper : new int[]{0xFFFFFFFF, 0xFF000000, 0xFFFFE000, 0xFF00FFD0}) for (int panel : new int[]{w.back, w.fade}) {
+                int behind = Screen.mix(paper, panel, Glass.PANEL[step] / 255f);          // the panel over the wallpaper
+                int glass = Screen.mix(behind, w.face, Glass.BUTTON[step] / 255f);        // a button or patch over that
+                worst = Math.min(worst, Palette.contrast(w.ink, glass));
+            }
+            System.out.printf("GLASS %s step %d: words at least %.2f%n", p == Palette.BOLD_DARK ? "bold " : p == Palette.SOFT_DARK ? "soft " : p == Palette.TAUPE_DARK ? "taupe" : "high ", step, worst);
+            assertTrue("glass step " + step + " is " + worst, worst >= 4.5);
+            atLeast(4.5, "chosen words on glass", w.pickedInk, w.picked);
+        }
+    }
+
     @Test public void highContrastReallyIs() {
         atLeast(15, "high contrast words", Palette.HIGH.ink, Palette.HIGH.bg);
         atLeast(15, "high contrast quiet words", Palette.HIGH.soft, Palette.HIGH.card);

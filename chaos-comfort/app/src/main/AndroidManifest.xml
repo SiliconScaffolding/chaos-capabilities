@@ -46,6 +46,11 @@
         </activity>
         <activity android:name=".WelcomeActivity" android:exported="false" />
         <activity android:name=".PageActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <!-- 🪟 how see-through the widget is. Open to other apps because the home screen's pencil opens it; that is all it can change -->
+        <activity android:name=".GlassActivity" android:exported="true" android:label="See-through widget" android:taskAffinity=""
+            android:excludeFromRecents="true" android:theme="@style/Glass">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
         <!-- 🏠 the home-screen widget. Not open to other apps: Android itself, and the widget's own buttons, can still reach it -->
         <receiver android:name=".ComfortWidget" android:exported="false" android:label="Chaos Comfort">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

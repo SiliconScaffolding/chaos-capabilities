@@ -325,7 +325,9 @@ public final class PageActivity extends Screen {
     private void looks() {
         title("Looks");
         lookPicker(page);
-        quietly("This changes how the app looks. It never changes the sound.");
+        part("The home screen widget");
+        page.addView(quietButton("How see-through it is", () -> startActivity(new Intent(this, GlassActivity.class))), below(10));
+        quietly("This changes how the app and its widget look. It never changes the sound.");
     }
 
     private void about() {

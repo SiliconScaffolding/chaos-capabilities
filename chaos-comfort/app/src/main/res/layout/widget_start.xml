@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the first blink, before the app has drawn the real one: never an empty hole on the home screen -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_start" android:importantForAccessibility="no" />
+    <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="Chaos Comfort" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="16sp" />
+</FrameLayout>

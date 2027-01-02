@@ -129,6 +129,13 @@ public final class ComfortWidget extends AppWidgetProvider {
         v.setImageViewResource(R.id.w_edge, plain ? R.drawable.w_edge_square : R.drawable.w_edge_round);
         p.tint(R.id.w_back, x -> x.back);
         p.tint(R.id.w_edge, x -> x.line);
+        for (int id : new int[]{R.id.w_back, R.id.w_fade, R.id.w_edge}) v.setInt(id, "setImageAlpha", Glass.PANEL[p.glass]);
+        for (int id : tall ? new int[]{R.id.w_patch1, R.id.w_patch2, R.id.w_patch3} : new int[]{R.id.w_patch1, R.id.w_patch2}) {
+            v.setViewVisibility(id, p.glass > 0 ? View.VISIBLE : View.GONE);   // a dark patch behind words that have no button
+            v.setImageViewResource(id, plain ? R.drawable.w_fill_square : R.drawable.w_patch_round);
+            v.setInt(id, "setImageAlpha", Glass.BUTTON[p.glass]);
+            p.tint(id, x -> x.face);
+        }
         v.setViewVisibility(R.id.w_fade, p.shape == Look.BOLD ? View.VISIBLE : View.GONE);
         if (p.shape == Look.BOLD) { v.setImageViewResource(R.id.w_fade, R.drawable.w_fade_round); p.tint(R.id.w_fade, x -> x.fade); }
 
@@ -141,7 +148,7 @@ public final class ComfortWidget extends AppWidgetProvider {
 
         // the big button says what it will DO
         boolean turnsOff = s.on && w.state != Words.STUCK;
-        p.button(R.id.w_power, R.id.w_power_fill, R.id.w_power_line, w.button, "Chaos Comfort: " + w.big + ". " + w.button, on || p.shape == Look.BOLD);
+        p.button(R.id.w_power, R.id.w_power_fill, R.id.w_power_line, w.button, "Chaos Comfort: " + w.big + ". " + w.button, p.glass == 0 && (on || p.shape == Look.BOLD));   // on glass the big button fades with the rest
         // somebody who has never been in the app gets its short walk first ("turn your volume down low")
         boolean known = Settings.usedBefore(c) || Look.prefs(c).getBoolean("walked", false);
         v.setOnClickPendingIntent(R.id.w_power, turnsOff ? tap(c, 2, OFF, 0) : !known ? open
@@ -172,12 +179,14 @@ public final class ComfortWidget extends AppWidgetProvider {
     /** Puts one look's colours on. "Same as my phone" hands over BOTH sets (Android 12 and up), so the widget turns dark with the phone by itself. */
     private static final class Paint {
         final RemoteViews v;
-        final int shape;
+        final int shape, glass;   // glass: 0 = solid, 4 = clear
         private final WidgetColours day, night;
         Paint(Context c, RemoteViews v, int state) {
             this.v = v;
             shape = Look.shape(c);
+            glass = Glass.step(c);
             Palette now = Look.palette(c);
+            if (glass > 0) { day = night = new WidgetColours(now == Palette.HIGH ? now : Look.palette(c, shape, Look.DARK), glass); return; }
             boolean both = Look.colours(c) == Look.LIKE_PHONE && now != Palette.HIGH && Build.VERSION.SDK_INT >= 31;
             day = new WidgetColours(both ? Look.palette(c, shape, Look.LIGHT) : now, shape == Look.BOLD, state);
             night = both ? new WidgetColours(Look.palette(c, shape, Look.DARK), shape == Look.BOLD, state) : day;
@@ -193,7 +202,12 @@ public final class ComfortWidget extends AppWidgetProvider {
             v.setImageViewResource(fill, plain ? R.drawable.w_fill_square : R.drawable.w_fill_round);
             v.setImageViewResource(line, plain ? R.drawable.w_line_square : R.drawable.w_line_round);
             // Bold's ordinary buttons are only an outline on the panel
-            v.setViewVisibility(fill, picked || shape != Look.BOLD ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(fill, picked || shape != Look.BOLD || glass > 0 ? View.VISIBLE : View.GONE);
+            v.setInt(fill, "setImageAlpha", picked ? 255 : Glass.BUTTON[glass]);
+            // the Table widget's glass: no outline while it is nearly solid, a soft one once it is mostly clear
+            boolean hard = plain || day.edge == Palette.HIGH.edge;
+            v.setViewVisibility(line, picked || hard || glass == 0 || glass >= 3 ? View.VISIBLE : View.GONE);
+            v.setInt(line, "setImageAlpha", picked || hard || glass == 0 ? 255 : 153);
             tint(fill, x -> picked ? x.picked : x.face);
             tint(line, x -> picked ? x.pickedEdge : x.edge);
             words(id, words, x -> picked ? x.pickedInk : x.faceInk);

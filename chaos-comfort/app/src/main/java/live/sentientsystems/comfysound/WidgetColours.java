@@ -7,6 +7,16 @@ final class WidgetColours {
     /** an ordinary button, then a chosen one (also "Turn off", while it is on) */
     final int face, edge, faceInk, picked, pickedEdge, pickedInk;
 
+    /** 🪟 see-through: the same for every state, because words on glass are always white, and the word itself says the state */
+    WidgetColours(Palette dark, int step) {
+        int glass = Glass.colour(dark, step);
+        back = dark == Palette.BOLD_DARK || dark == Palette.BOLD_LIGHT ? dark.heroA : dark.bg;
+        fade = dark.heroB; line = dark.edge;
+        ink = soft = state = faceInk = 0xFFFFFFFF;
+        face = glass; edge = dark == Palette.TAUPE_DARK || dark == Palette.HIGH ? dark.edge : 0xFFCDBCF0;
+        picked = dark.picked; pickedEdge = dark.pickedRing; pickedInk = dark.pickedInk;
+    }
+
     WidgetColours(Palette p, boolean bold, int state) {
         if (bold) {   // on the colourful panel: outlined buttons, and the chosen one filled
             back = p.heroA; fade = p.heroB; line = p == Palette.HIGH ? p.edge : p.heroA;

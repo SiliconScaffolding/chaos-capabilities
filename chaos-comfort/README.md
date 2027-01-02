@@ -41,6 +41,15 @@ There is no internet permission and no microphone permission. Nothing leaves the
 - **No silent failure.** If the phone refuses the effect, the app switches itself off and shows the reason. The status line always says whether it is really working.
 - **One tap off** from the notification, without opening the app.
 
+## 🪟 0.11: the widget can be see-through
+
+Ren, 2027-01-01, about our widgets on a real phone: *"really, really bright."* So this one gets the same five steps as the Table app's widget: **Solid, A little see-through, Half, Mostly clear, Clear.** Press and hold the widget and use its pencil, or More, Looks.
+
+- The panel fades away completely; the buttons turn into darker glass. It is dark glass in every look, light ones too, and brown in Taupe.
+- White words, each on glass or on a dark patch. Measured over a pure white wallpaper, the worst case: at least 4.75 to 1 at the clearest step (`PaletteTest`).
+- The chosen "Even it out" never fades. It starts at Solid.
+- **Undo:** `ChaosComfort_v0.10-undo_vc16.apk` is 0.10 exactly. The next version has to be 17 or more.
+
 ## 🏠 0.10: a home-screen widget
 
 Ren, 2027-01-01: *"Should COMFORT have a widget too? PROBABLY."*
@@ -51,7 +60,7 @@ Ren, 2027-01-01: *"Should COMFORT have a widget too? PROBABLY."*
 - It wears the chosen look and colours. Nothing from the hearing chart is ever on it: other people can see a home screen.
 - Put it there from More, Home screen widget, or the usual way.
 - Somebody who has never opened the app gets the short walk first when they tap Turn on.
-- **Undo:** `ChaosComfort_v0.9.1-undo_vc14.apk` is 0.9.1 exactly, with a higher number. The widget disappears with it. The next version has to be 15 or more.
+- **Undo:** `ChaosComfort_v0.9.1-undo_vc14.apk` is 0.9.1 exactly, with a higher number. The widget disappears with it.
 
 ## 👗 0.9.1: three looks
 
@@ -139,7 +148,7 @@ Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that sta
 - `app/src/main/java/.../PageActivity.java`: everything behind More; `WelcomeActivity.java`: the short walk
 - `app/src/main/java/.../Screen.java`, `Pictures.java`: the parts every screen is made from
 - `app/src/main/java/.../Palette.java`, `Look.java`: the colours (contrast is tested) and which look is on
-- `app/src/main/java/.../ComfortWidget.java`, `WidgetColours.java`: the home-screen widget
+- `app/src/main/java/.../ComfortWidget.java`, `WidgetColours.java`, `Glass.java` (how see-through): the home-screen widget
 - `app/src/main/java/.../Words.java`: the big word and its sentence (tested: it only says On when it is)
 - `app/src/test/.../ComfyMathsTest.java`: the safety promises as tests
 
