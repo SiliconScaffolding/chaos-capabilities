@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="first_blink">#171221</color>
+    <style name="Comfort" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/first_blink</item>
+        <item name="android:colorAccent">#CBB4FF</item>
+    </style>
+</resources>

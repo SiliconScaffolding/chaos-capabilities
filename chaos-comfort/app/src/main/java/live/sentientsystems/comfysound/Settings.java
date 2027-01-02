@@ -33,11 +33,21 @@ public final class Settings {
     /** chart[0] = left ear, chart[1] = right ear; six numbers each (250..8000 Hz). */
     public int[][] chart = new int[2][HearingShape.FREQS.length];
 
-    public static Settings load(Context c) {
-        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    /** The settings for wherever the sound is going right now: what the sound effect uses. */
+    public static Settings load(Context c) { return load(c, Route.now(c)); }
+
+    /** The settings for one place, in use or not: what the screen uses when you look at the other one. */
+    public static Settings load(Context c, Route route) {
+        return read(c.getSharedPreferences(FILE, Context.MODE_PRIVATE), route, Volume.shiftDb(c, route));
+    }
+
+    /** Has anybody ever changed anything on this phone? (false = brand new) */
+    public static boolean usedBefore(Context c) { return c.getSharedPreferences(FILE, Context.MODE_PRIVATE).contains("on"); }
+
+    static Settings read(SharedPreferences p, Route route, float volumeShiftDb) {
         Settings s = new Settings();
-        s.route = Route.now(c);
-        s.volumeShiftDb = Volume.shiftDb(c, s.route);
+        s.route = route;
+        s.volumeShiftDb = volumeShiftDb;
         s.on = p.getBoolean("on", false);
         s.levelerOn = p.getBoolean(s.key("levelerOn"), true);
         s.strength = p.getInt(s.key("strength"), Leveler.MEDIUM);
@@ -47,7 +57,7 @@ public final class Settings {
         // "on" is written by every version the first time anything is changed, so a phone that has it and has never
         // heard of oldSound came from an earlier version: keep its sound until the person says otherwise
         s.oldSound = p.getBoolean("oldSound", p.contains("on"));
-        s.shapeOn = p.getBoolean(s.key("shapeOn"), false);
+        s.shapeOn = BuildConfig.CHART && p.getBoolean(s.key("shapeOn"), false);
         s.maxBoostDb = Math.max(0f, Math.min(HearingShape.ABSOLUTE_MAX_BOOST_DB, p.getFloat("maxBoostDb", 12f)));
         for (int ear = 0; ear < 2; ear++) {
             for (int i = 0; i < HearingShape.FREQS.length; i++) {
@@ -63,12 +73,15 @@ public final class Settings {
     /** The stored name of a per-route setting: the ears set keeps the original names. */
     private String key(String name) { return route == Route.SPEAKER ? "spk_" + name : name; }
 
-    public void save(Context c) {
-        SharedPreferences.Editor e = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit();
+    public void save(Context c) { write(c.getSharedPreferences(FILE, Context.MODE_PRIVATE)); }
+
+    void write(SharedPreferences p) {
+        SharedPreferences.Editor e = p.edit();
         e.putBoolean("oldSound", oldSound).putInt("louder", louderEars).putInt("spk_louder", louderSpeaker);
         e.putBoolean("on", on).putFloat("maxBoostDb", maxBoostDb)
          .putBoolean(key("levelerOn"), levelerOn).putInt(key("strength"), strength)
-         .putFloat(key("ceilingDb"), ceilingDb).putBoolean(key("shapeOn"), shapeOn);
+         .putFloat(key("ceilingDb"), ceilingDb);
+        if (BuildConfig.CHART) e.putBoolean(key("shapeOn"), shapeOn);   // the chart-less build leaves that choice as it was
         for (int ear = 0; ear < 2; ear++) {
             for (int i = 0; i < HearingShape.FREQS.length; i++) {
                 e.putInt("chart_" + ear + "_" + i, chart[ear][i]);

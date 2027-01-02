@@ -273,7 +273,7 @@ public final class SoundService extends Service {
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_note)
                 .setContentTitle("Chaos Comfort is on")
-                .setContentText(lastProblem == null ? "Tap to change it. The ceiling is on."
+                .setContentText(lastProblem == null ? "Tap to change it. The sound limit is on."
                         : "Not working right now: trying again.")
                 .setContentIntent(open)
                 .setOngoing(true)

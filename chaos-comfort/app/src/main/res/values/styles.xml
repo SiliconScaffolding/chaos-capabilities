@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- only what is on the screen for the blink before the app draws itself; the real colours live in Palette.java -->
+<resources>
+    <color name="icon_back">#3B1178</color>
+    <color name="first_blink">#F3F0FF</color>
+    <style name="Comfort" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/first_blink</item>
+        <item name="android:colorAccent">#6D28D9</item>
+    </style>
+</resources>

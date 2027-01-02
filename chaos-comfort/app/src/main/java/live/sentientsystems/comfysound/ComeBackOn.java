@@ -15,6 +15,7 @@ import android.util.Log;
  */
 public final class ComeBackOn extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
+        StayOff.sortOutConsent(c);
         if (!Settings.load(c).on) return;
         Log.i("ChaosComfort", "coming back on after " + i.getAction());
         try {

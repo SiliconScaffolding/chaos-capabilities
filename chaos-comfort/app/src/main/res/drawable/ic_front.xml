@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 🎨 PLACEHOLDER app picture, drawn in code by Ace (Claude), until somebody draws the real one:
+     quiet bars brought up (teal) to stand beside the loud ones (lavender), under one round line (the ceiling) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFF5E9" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M31,43a25,25 0 0 1 46,0" />
+    <path android:strokeColor="#CBB4FF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M43.5,49v25M64.5,49v25" />
+    <path android:strokeColor="#5EE6E0" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M33,54v15M54,45v33M75,54v15" />
+</vector>

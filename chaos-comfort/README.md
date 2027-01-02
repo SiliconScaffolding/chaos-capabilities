@@ -17,7 +17,7 @@ It personalizes the **phone's media sound**. It is **not a hearing aid**, does n
 
 There is no internet permission and no microphone permission. Nothing leaves the phone; there is no account.
 
-## Status: v0.1, built, NEVER RUN ON A PHONE
+## Status (this table is from v0.1; the sections around it are newer)
 
 | | |
 |---|---|
@@ -40,6 +40,23 @@ There is no internet permission and no microphone permission. Nothing leaves the
 - **Louder for longer is harder on ears.** The screen says so, next to the buttons.
 - **No silent failure.** If the phone refuses the effect, the app switches itself off and shows the reason. The status line always says whether it is really working.
 - **One tap off** from the notification, without opening the app.
+
+## 💜 What changed in 0.9: prettier, easier, and ready for Google Play
+
+Ren, 2027-01-01: *"there are lots of really cranky people but it's not really pretty we want to make it pretty and a little bit easier to use."*
+
+- **The first screen** is one big on/off with plain words, then ears or speaker, "Even it out" in pictures, Louder, and Stay off. Everything with a number in it is under **More**.
+- **Two looks**, Soft and Bold, each in light and dark, plus one high-contrast set. Change it under More, Colors and look. The one new people see is one word in `Look.java`.
+- **Ears and speaker** sit side by side, and the one the sound is going to says "Sound is here". You can change the other one without hearing it.
+- **A short walk** for new people: three screens, with a Skip.
+- **The sound is 0.8's.** Nothing in `SoundEngine`, `Leveler`, `Mix`, `HearingShape`, `Volume`, `Route` or `Bouncer` changed. Settings keep their old names on the phone (`CarryOverTest` goes red if one is renamed).
+- **Stay off asks first.** It says what it looks at, in the app, and watches nothing until "I agree" was tapped. Phones where it already worked keep it. The app also asks Android not to hand it any notifications.
+- **"Keep it on" opens the phone's settings page** instead of the one-tap question: Google Play doesn't allow that question for this kind of app. A phone that already said yes keeps its yes.
+- It now targets Android 16 (Play requires that), has a privacy page, and copies nothing to backups.
+
+**Tested on an emulator (Android 16):** 0.8 with its own settings, updated to 0.9 while running: the same numbers reached the effect before and after, and Stay off stayed on guard. First run, permission, both looks, biggest font with the biggest display size, 48dp targets, screen-reader labels (read from the screen's own tree, not listened to with TalkBack), a restart, and four of the pretend-car drives. On Android 9: updating from 0.7, the slow rise after "Use the louder sound", and both looks. Android 17 has not been tried. **0.9 has not been on a real phone**, or near real earbuds or hearing aids.
+
+Everything for the store is in `docs/play/`: listing, Console answers with sources, privacy policy, pictures, and the list of what only Ren can do.
 
 ## 🔊 What changed in 0.8, and which promises changed with it
 
@@ -96,7 +113,11 @@ Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that sta
 - `app/src/main/java/.../Mix.java`: one complete setting, and the slow walk from one to the next (plain maths, tested)
 - `app/src/main/java/.../SoundEngine.java`: the only file that touches the phone's sound
 - `app/src/main/java/.../SoundService.java`: keeps it running; the notification
-- `app/src/main/java/.../MainActivity.java`: the one screen, built in code
+- `app/src/main/java/.../MainActivity.java`: the first screen, in both looks
+- `app/src/main/java/.../PageActivity.java`: everything behind More; `WelcomeActivity.java`: the short walk
+- `app/src/main/java/.../Screen.java`, `Pictures.java`: the parts every screen is made from
+- `app/src/main/java/.../Palette.java`, `Look.java`: the colours (contrast is tested) and which look is on
+- `app/src/main/java/.../Words.java`: the big word and its sentence (tested: it only says On when it is)
 - `app/src/test/.../ComfyMathsTest.java`: the safety promises as tests
 
 ## Building
@@ -108,10 +129,11 @@ cd D:/Ace/chaos-capabilities/chaos-comfort
 
 Needs two files that are never committed: `local.properties` (where the Android SDK is) and `keystore.properties` (the signing key, the same one the Table app uses). Output: `app/build/outputs/apk/release/app-release.apk`.
 
+For Google Play: `./gradlew.bat bundleRelease` makes `app/build/outputs/bundle/release/app-release.aab`. Add `-Pchart=false` for the version without the hearing chart page (why: `docs/play/CONSOLE_ANSWERS.md`).
+
 ## Ideas for later, not built
 
 - Follow the music apps that announce their own sound session, for phones that refuse "everything".
 - Different settings per output (speaker / earbuds / each pair of aids), switching by itself.
 - A gentle built-in listening check to fill the chart for people with no audiogram (a preference tune-up, never called a test).
-- Start again after the phone restarts.
-- A real icon.
+- A real icon (0.9 has a placeholder drawn in code).

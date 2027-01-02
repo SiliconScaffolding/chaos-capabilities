@@ -15,7 +15,8 @@ import java.util.*;
  * 🛑▶️ StayOff: if it was quiet before you talked, it stays quiet after.
  *
  * Android only lets an app see and pause other players if it has "notification access", so that is the one switch
- * a person has to turn on. This class never looks at a notification: there is no onNotificationPosted in it.
+ * a person has to turn on. This class never looks at a notification: there is no onNotificationPosted in it, and the
+ * manifest asks Android (12 and up) not to hand it any.
  * It also hears WHEN a microphone is in use (yes or no), never what is said; this app has no microphone permission.
  */
 public final class StayOff extends NotificationListenerService {
@@ -39,6 +40,32 @@ public final class StayOff extends NotificationListenerService {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         return nm.isNotificationListenerAccessGranted(new ComponentName(c, StayOff.class));
     }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(FILE, MODE_PRIVATE); }
+
+    /** 🤝 The person read what this looks at and said yes IN THE APP (PageActivity's "Before you turn on Stay off"), and
+     *  Android's switch is on. Both, or nothing is watched at all. */
+    static boolean ready(Context c) { return allowed(c) && prefs(c).getBoolean("agreed", false); }
+
+    /** Somebody who already had Stay off working before 0.9 said yes back then, so it keeps working for them. A brand-new
+     *  install starts at "not yet". Decided once, the first time any part of the app runs. */
+    static void sortOutConsent(Context c) {
+        if (prefs(c).contains("agreed")) return;
+        boolean updated = false;
+        try {
+            android.content.pm.PackageInfo i = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            updated = i.lastUpdateTime > i.firstInstallTime;
+        } catch (Exception ignored) {}
+        prefs(c).edit().putBoolean("agreed", updated && allowed(c)).commit();   // commit: ready() may be asked right after
+    }
+
+    /** The yes, from the button. If Android's switch was already on, start now. */
+    static void agree(Context c) {
+        prefs(c).edit().putBoolean("agreed", true).putBoolean("on", true).commit();
+        StayOff s = connected;
+        if (s != null) s.begin();
+    }
+    private static StayOff connected;
 
     private final MediaSessionManager.OnActiveSessionsChangedListener onSessions = this::watch;
     private final AudioManager.AudioRecordingCallback onMic = new AudioManager.AudioRecordingCallback() {
@@ -69,7 +96,13 @@ public final class StayOff extends NotificationListenerService {
     private void talk() { if (micOpen || inCall) bouncer.talkingStarted(now()); else bouncer.talkingEnded(now()); }
 
     @Override public void onListenerConnected() {
-        if (running) return;
+        connected = this;
+        sortOutConsent(this);
+        begin();
+    }
+
+    private void begin() {
+        if (running || !prefs().getBoolean("agreed", false)) return;
         running = true;
         audio = getSystemService(AudioManager.class);
         sessions = getSystemService(MediaSessionManager.class);
@@ -90,8 +123,8 @@ public final class StayOff extends NotificationListenerService {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(onUpdate, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(onUpdate, f);
         android.util.Log.i(TAG, "StayOff: on guard");
     }
-    @Override public void onListenerDisconnected() { stopWatching(); }
-    @Override public void onDestroy() { stopWatching(); super.onDestroy(); }
+    @Override public void onListenerDisconnected() { connected = null; stopWatching(); }
+    @Override public void onDestroy() { connected = null; stopWatching(); super.onDestroy(); }
 
     private void stopWatching() {
         if (!running) return;
