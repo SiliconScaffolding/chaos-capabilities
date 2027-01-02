@@ -65,9 +65,9 @@ public final class PageActivity extends Screen {
     private void title(String words) {
         setTitle(words);
         LinearLayout top = row();
-        top.addView(round(R.drawable.ic_back, "Back", c.bg, c.accent, c.bg, this::finish));
+        top.addView(round(R.drawable.ic_back, "Back", "Back", c.bg, c.accent, c.bg, this::finish));
         TextView t = heading(words, 25);
-        t.setPadding(dp(8), 0, 0, 0);
+        t.setPadding(dp(plain ? 14 : 8), 0, 0, 0);
         top.addView(t, share());
         page.addView(top);
     }
@@ -80,11 +80,11 @@ public final class PageActivity extends Screen {
 
     private void more() {
         title("More");
-        page.addView(door(R.drawable.ic_more, "Sound limit", "How loud the loudest sounds may get", () -> open(this, LIMIT)), below(14));
+        page.addView(door(R.drawable.ic_look, "Looks", "Bold, Soft or Taupe, light or dark", () -> open(this, LOOKS)), below(14));
+        page.addView(door(R.drawable.ic_more, "Sound limit", "How loud the loudest sounds may get", () -> open(this, LIMIT)), below(10));
         if (BuildConfig.CHART) page.addView(door(R.drawable.ic_chart, "Hearing chart", "Shape the tone with numbers you already have", () -> open(this, CHART)), below(10));
         page.addView(door(R.drawable.ic_hand, "Stay off", "What it caught, and video app updates", () -> open(this, StayOff.ready(this) ? STAY_OFF : STAY_OFF_ASK)), below(10));
         page.addView(door(R.drawable.ic_awake, "Keep it on", "Stop the phone putting this app to sleep", () -> open(this, AWAKE)), below(10));
-        page.addView(door(R.drawable.ic_look, "Colors and look", "Light, dark, high contrast, and two styles", () -> open(this, LOOKS)), below(10));
         page.addView(door(R.drawable.ic_walk, "Show me around again", "The three first screens", () -> startActivity(new Intent(this, WelcomeActivity.class))), below(10));
         page.addView(door(R.drawable.ic_info, "How it works", "What it does, what it can't, and the version", () -> open(this, ABOUT)), below(10));
         page.addView(door(R.drawable.ic_lock, "Privacy policy", "Short: nothing leaves your phone", () -> open(this, PRIVACY)), below(10));
@@ -108,7 +108,7 @@ public final class PageActivity extends Screen {
             refreshers.add(() -> {
                 boolean now = Route.now(this) == r;
                 one.show(showing() == r);
-                here.setText(now ? "● Sound is here" : "○ Not in use");
+                here.setText((plain ? "" : now ? "● " : "○ ") + (now ? "Sound is here" : "Not in use"));
                 one.setContentDescription(name + ". " + (now ? "The sound is going here now." : "Not in use right now."));
             });
             LinearLayout.LayoutParams lp = beside ? share() : wide();
@@ -181,7 +181,7 @@ public final class PageActivity extends Screen {
                 box.setGravity(Gravity.CENTER);
                 box.setMinHeight(dp(56));
                 box.setSelectAllOnFocus(true);
-                box.setBackground(box(c.control, 16, c.edge, 1.5f));
+                box.setBackground(plain ? ringed(box(c.field, 0, c.edge, 2)) : box(c.field, 16, c.edge, 1.5f));
                 box.setContentDescription(ears[ear] + ", " + hz + " hertz");
                 box.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
@@ -276,7 +276,7 @@ public final class PageActivity extends Screen {
         refreshers.add(() -> {
             boolean ready = StayOff.ready(this);
             state.setVisibility(ready ? View.VISIBLE : View.GONE);
-            state.setText("✓ Stay off is ready.");
+            state.setText((plain ? "" : "✓ ") + "Stay off is ready.");
             yes.setVisibility(ready ? View.GONE : View.VISIBLE);
             no.setVisibility(ready ? View.GONE : View.VISIBLE);
             back.setVisibility(ready ? View.VISIBLE : View.GONE);
@@ -313,32 +313,16 @@ public final class PageActivity extends Screen {
         }
         refreshers.add(() -> {
             boolean sleepy = MainActivity.mayBePutToSleep(this);
-            state.setText(sleepy ? "Right now the phone may put it to sleep." : "✓ The phone lets it stay awake.");
+            state.setText(sleepy ? "Right now the phone may put it to sleep." : (plain ? "" : "✓ ") + "The phone lets it stay awake.");
             state.setTextColor(sleepy ? c.warn : c.good);
         });
         quietly("If it was on when the phone restarted or the app was updated, it comes back on by itself.");
     }
 
     private void looks() {
-        title("Colors and look");
-        part("Colors");
-        choices("colours", new String[]{"Same as my phone", "Light", "Dark", "High contrast"}, Look.LIKE_PHONE);
-        part("Style");
-        choices("shape", new String[]{"Soft: round button, calm cards", "Bold: bright panel, big pictures"}, Look.FIRST);
+        title("Looks");
+        lookPicker(page);
         quietly("This changes how the app looks. It never changes the sound.");
-    }
-    private void choices(String key, String[] names, int first) {
-        for (int i = 0; i < names.length; i++) {
-            final int which = i;
-            Choice one = new Choice(20, names[i], () -> { Look.prefs(this).edit().putInt(key, which).apply(); recreate(); });
-            one.setOrientation(LinearLayout.HORIZONTAL);
-            one.setPadding(dp(18), dp(12), dp(14), dp(12));
-            TextView t = text(names[i], 18, c.ink, true);
-            t.setLayoutParams(share());
-            one.with(t).with(one.tick);
-            refreshers.add(() -> one.show(Look.prefs(this).getInt(key, first) == which));
-            page.addView(one, below(10));
-        }
     }
 
     private void about() {
@@ -394,6 +378,14 @@ public final class PageActivity extends Screen {
         bar.setThumbTintList(ColorStateList.valueOf(c.accent));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(c.edge));
         bar.setContentDescription(words);
+        if (plain) {
+            android.graphics.drawable.GradientDrawable knob = box(c.picked, 0, c.edge, 2);
+            knob.setSize(dp(20), dp(32));
+            bar.setThumb(knob);
+            bar.setThumbTintList(null);
+            bar.setSplitTrack(false);
+            bar.setBackground(ringed(box(0, 0, 0, 0)));
+        }
         return bar;
     }
 

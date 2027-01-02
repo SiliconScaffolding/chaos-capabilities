@@ -5,8 +5,8 @@ import org.junit.Test;
 
 /** 🎨 Can you read it, and can you find it? Measured for every set of colours, both looks (WCAG: words 4.5, edges 3). */
 public class PaletteTest {
-    private static final Palette[] ALL = {Palette.SOFT_DARK, Palette.SOFT_LIGHT, Palette.BOLD_DARK, Palette.BOLD_LIGHT, Palette.HIGH};
-    private static final String[] NAMES = {"soft dark", "soft light", "bold dark", "bold light", "high contrast"};
+    private static final Palette[] ALL = {Palette.SOFT_DARK, Palette.SOFT_LIGHT, Palette.BOLD_DARK, Palette.BOLD_LIGHT, Palette.HIGH, Palette.TAUPE_LIGHT, Palette.TAUPE_DARK};
+    private static final String[] NAMES = {"soft dark", "soft light", "bold dark", "bold light", "high contrast", "taupe light", "taupe dark"};
 
     private static void atLeast(double want, String what, int a, int b) {
         double got = Palette.contrast(a, b);
@@ -45,6 +45,23 @@ public class PaletteTest {
             }
             atLeast(3, n + "panel button against panel", p.heroButton, p.heroA);
             atLeast(3, n + "panel button against panel", p.heroButton, p.heroB);
+        }
+    }
+
+    /** 🟫 Taupe's colours belong to the shared theme library (see Palette), so this writes down what each pair measures. */
+    @Test public void taupeMeasured() {
+        for (Palette p : new Palette[]{Palette.TAUPE_LIGHT, Palette.TAUPE_DARK}) {
+            Object[][] pairs = {
+                    {"words on the page", p.ink, p.bg, 4.5}, {"words on a card", p.ink, p.card, 4.5}, {"words on a button", p.ink, p.control, 4.5},
+                    {"words in a number box", p.ink, p.field, 4.5}, {"quiet words on the page", p.soft, p.bg, 4.5}, {"quiet words on a card", p.soft, p.card, 4.5},
+                    {"quiet words on a button", p.soft, p.control, 4.5}, {"words on the chosen one / switch knob", p.pickedInk, p.picked, 4.5},
+                    {"good news on the page", p.good, p.bg, 4.5}, {"good news on a card", p.good, p.card, 4.5}, {"needs-you words on the page", p.warn, p.bg, 4.5},
+                    {"strong border on the page", p.edge, p.bg, 3.0}, {"strong border on a card", p.edge, p.card, 3.0},
+                    {"chosen one on the page", p.picked, p.bg, 3.0}, {"chosen one next to an ordinary button", p.picked, p.control, 3.0},
+                    {"focus ring on the page", p.focus, p.bg, 3.0}, {"focus ring on a card", p.focus, p.card, 3.0}, {"focus ring against a button", p.focus, p.control, 3.0},
+                    {"strong border against its own button (shown, not required)", p.edge, p.control, 0.0}};
+            for (Object[] x : pairs) System.out.printf("TAUPE %s  %-60s %.2f%n", p.light ? "light" : "dark ", x[0], Palette.contrast((int) x[1], (int) x[2]));
+            for (Object[] x : pairs) atLeast((double) x[3], "taupe " + x[0], (int) x[1], (int) x[2]);
         }
     }
 

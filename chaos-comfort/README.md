@@ -41,12 +41,22 @@ There is no internet permission and no microphone permission. Nothing leaves the
 - **No silent failure.** If the phone refuses the effect, the app switches itself off and shows the reason. The status line always says whether it is really working.
 - **One tap off** from the notification, without opening the app.
 
+## 👗 0.9.1: three looks
+
+Ren, 2027-01-01: *"What if we have soft and bold as options with light and dark?"* and then *"Taupe for those who don't like fun (or need things not round with emoji)."*
+
+- **Bold** (what people see until they choose), **Soft**, and **Taupe**. Each one in Light, Dark, Same as my phone, or High contrast.
+- Pick one under **More, Looks** (the button at the top of the first screen), or on the second screen of the first walk. The little pictures are drawn live from the real colours.
+- **Taupe** has square corners, no pictures, no gradients, no ripple, strong borders, words instead of symbols, an inverted chosen button and a thick focus ring. Same features as the others. Its colours come from `chaos-themes` (`rooms/taupe.json` and `rooms/taupe-dark.json`; `Palette.java` says which commits). `PaletteTest` prints what every pair measures.
+- A look you picked in 0.9 stays. Changing looks writes to its own little file and never talks to the sound.
+- **Undo:** `ChaosComfort_v0.8-undo_vc12.apk` is 0.8 exactly, with a higher number so a phone will take it. The next version has to be 13 or more.
+
 ## 💜 What changed in 0.9: prettier, easier, and ready for Google Play
 
 Ren, 2027-01-01: *"there are lots of really cranky people but it's not really pretty we want to make it pretty and a little bit easier to use."*
 
 - **The first screen** is one big on/off with plain words, then ears or speaker, "Even it out" in pictures, Louder, and Stay off. Everything with a number in it is under **More**.
-- **Two looks**, Soft and Bold, each in light and dark, plus one high-contrast set. Change it under More, Colors and look. The one new people see is one word in `Look.java`.
+- **Two looks**, Soft and Bold, each in light and dark, plus one high-contrast set. Change it under More, Colors and look. The one new people see is one word in `Look.java`. (0.9.1 has three: above.)
 - **Ears and speaker** sit side by side, and the one the sound is going to says "Sound is here". You can change the other one without hearing it.
 - **A short walk** for new people: three screens, with a Skip.
 - **The sound is 0.8's.** Nothing in `SoundEngine`, `Leveler`, `Mix`, `HearingShape`, `Volume`, `Route` or `Bouncer` changed. Settings keep their old names on the phone (`CarryOverTest` goes red if one is renamed).

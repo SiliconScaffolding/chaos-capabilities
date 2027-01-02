@@ -18,6 +18,8 @@ public final class Palette {
     public final int good, warn;
     /** the top panel of the Bold look: from, to, words, its button, words on that button */
     public final int heroA, heroB, heroInk, heroButton, heroButtonInk;
+    /** decorative lines; the thick ring around whatever a keyboard or switch device is on; the inside of a number box */
+    public final int line, focus, field;
     public final boolean light;
 
     private Palette(boolean light, int... c) {
@@ -26,6 +28,9 @@ public final class Palette {
         control = o(c[5]); picked = o(c[6]); pickedInk = o(c[7]); pickedRing = o(c[8]);
         accent = o(c[9]); accentInk = o(c[10]); good = o(c[11]); warn = o(c[12]);
         heroA = o(c[13]); heroB = o(c[14]); heroInk = o(c[15]); heroButton = o(c[16]); heroButtonInk = o(c[17]);
+        line = c.length > 18 ? o(c[18]) : Screen.mix(edge, card, 0.65f);
+        focus = c.length > 19 ? o(c[19]) : pickedRing;
+        field = c.length > 20 ? o(c[20]) : control;
     }
     private static int o(int rgb) { return 0xFF000000 | rgb; }
 
@@ -54,7 +59,31 @@ public final class Palette {
             0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
             0x000000, 0xFFEB3B, 0x000000, 0xFFFFFF,
             0xFFEB3B, 0x000000, 0x7CFFB2, 0xFFC857,
-            0x000000, 0x000000, 0xFFFFFF, 0xFFEB3B, 0x000000);
+            0x000000, 0x000000, 0xFFFFFF, 0xFFEB3B, 0x000000,
+            0xFFFFFF, 0xFF80FF, 0x000000);
+
+    /**
+     * 🟫 TAUPE. The colours live in our shared theme library, not here. To carry a later change over, copy the values again:
+     *   light: chaos-themes rooms/taupe.json       last changed in commit a98a95e (library read at e1113e2, 2027-01-01)
+     *   dark:  chaos-themes rooms/taupe-dark.json  last changed in commit e1113e2
+     * Which room colour fills which slot, in order:
+     *   bg, surface, ink, inkMuted, fieldBorder / control, accent, accentInk, accent / accent, accentInk, success, warning /
+     *   (the Bold panel's five, unused in Taupe: bg, bg, ink, accent, accentInk) / border, focusRing, field
+     * The chosen one wears accent + accentInk, not the room's "pressed": in the light room "pressed" is nearly the same as
+     * an ordinary button, and in Taupe the chosen one has to be plainly inverted. (In the dark room they are the same colour.)
+     */
+    public static final Palette TAUPE_LIGHT = new Palette(true,
+            0xE7E3D9, 0xF2EFE8, 0x39342D, 0x574F44, 0x937C53,
+            0xDBD4C7, 0x5D564B, 0xFFFFFF, 0x5D564B,
+            0x5D564B, 0xFFFFFF, 0x125E32, 0x7F3803,
+            0xE7E3D9, 0xE7E3D9, 0x39342D, 0x5D564B, 0xFFFFFF,
+            0x937C53, 0x5D564B, 0xFBF9F4);
+    public static final Palette TAUPE_DARK = new Palette(false,
+            0x1E150E, 0x2A1E14, 0xECDCC6, 0xCDBCA6, 0xA48A6F,
+            0x3A2C1F, 0xE2C49C, 0x1E150E, 0xE2C49C,
+            0xE2C49C, 0x1E150E, 0xA9CF9F, 0xF0C070,
+            0x1E150E, 0x1E150E, 0xECDCC6, 0xE2C49C, 0x1E150E,
+            0xA48A6F, 0xF2C88F, 0x2B2017);
 
     /** How far apart two colours are, 1 to 21 (the formula from the web accessibility rules, WCAG). */
     public static double contrast(int a, int b) {

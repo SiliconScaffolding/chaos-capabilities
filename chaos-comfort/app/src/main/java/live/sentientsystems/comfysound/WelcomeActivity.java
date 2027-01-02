@@ -24,14 +24,14 @@ public final class WelcomeActivity extends Screen {
         else top.setMinimumHeight(dp(56));
         page.addView(top);
 
-        String[] titles = {"One song whispers.\nThe next one screams.", "It works on your phone's own sound", "Start quiet"};
+        String[] titles = {"One song whispers.\nThe next one screams.", "Pick a look", "Start quiet"};
         String[] words = {
-                "Chaos Comfort brings the quiet ones up next to the loud ones, so you can leave the volume buttons alone.",
-                "Music, videos, podcasts: what this phone plays. It never listens to the room, and it can't use the internet.\n\n"
-                        + "It is a comfort setting for your media. It is not a hearing aid.",
+                "Chaos Comfort brings the quiet ones up next to the loud ones, so you can leave the volume buttons alone.\n\n"
+                        + "It works on what this phone plays. It never listens to the room, and it can't use the internet. It is not a hearing aid.",
+                "You can change this any time, with the button at the top of the first screen.",
                 "Turn your phone's volume down low first. Then tap the big button, and bring the volume up until it feels right.\n\n"
                         + "Android will ask if Chaos Comfort may show a notification. That note is how you know it's on, and it has a Turn off button."};
-        if (step == 0) {
+        if (step == 0 && !plain) {
             LinearLayout pictures = column();
             pictures.setPadding(dp(20), dp(20), dp(20), dp(20));
             pictures.setBackground(box(c.card, 28, c == Palette.HIGH ? c.edge : c.card, c == Palette.HIGH ? 2 : 0));
@@ -41,14 +41,15 @@ public final class WelcomeActivity extends Screen {
             pictures.addView(after, below(18));
             pictures.addView(bars(2), tall());
             page.addView(pictures, below(20));
-        } else {
+        } else if (step == 2 && !plain) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(112), dp(112));
             p.gravity = Gravity.CENTER_HORIZONTAL;
             p.topMargin = dp(36);
-            page.addView(icon(step == 1 ? R.drawable.ic_speaker : R.drawable.ic_quiet, c.accent, 112), p);
+            page.addView(icon(R.drawable.ic_quiet, c.accent, 112), p);
         }
         page.addView(heading(titles[step], 28), below(28));
         page.addView(text(words[step], 19, c.ink, false), below(10));
+        if (step == 1) lookPicker(page);
         page.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));   // pushes the button to the bottom
         page.addView(mainButton(step == 2 ? "Got it" : "Next", step == 2 ? this::done : this::next), below(28));
     }

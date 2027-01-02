@@ -2,6 +2,7 @@
 <resources>
     <color name="first_blink">#171221</color>
     <style name="Comfort" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowAnimationStyle">@null</item>   <!-- pages appear; they don't slide -->
         <item name="android:windowBackground">@color/first_blink</item>
         <item name="android:colorAccent">#CBB4FF</item>
     </style>

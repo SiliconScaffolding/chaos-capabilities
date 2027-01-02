@@ -1,4 +1,4 @@
-# 🛍️ Play listing, draft (Chaos Comfort 0.9)
+# 🛍️ Play listing, draft (Chaos Comfort 0.9.1)
 
 Nothing here is published. Limits checked 2027-01-01: title 30, short 80, full 4,000 characters; no emoji in the title.
 
@@ -30,7 +30,10 @@ STAY OFF (optional)
 Does your music start by itself after a call, or when you get in the car? If it was off before, Stay off keeps it off after.
 
 EASY TO SEE AND USE
-Big buttons, light and dark colors, high contrast, room for very large text, and labels for TalkBack. Nothing flashes and nothing moves.
+Big buttons, high contrast, room for very large text, and labels for TalkBack. Nothing flashes and nothing moves.
+
+THREE LOOKS
+Bold is bright, with big pictures. Soft is round and calm. Taupe is square and plain, for people who'd rather we didn't. All three come in light and dark, and they all do the same things.
 
 PRIVATE
 No ads. No account. The app has no internet permission and no microphone permission. Your settings stay on your phone.

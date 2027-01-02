@@ -65,6 +65,85 @@ final class Pictures {
         }
     }
 
+    /** 📱 A tiny phone wearing a look: the real shape of the first screen, in the real colours. Two sets of colours =
+     *  one half each, for "Same as my phone". */
+    static final class Mini extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final android.graphics.Path phone = new android.graphics.Path();
+        private final int shape;
+        private final Palette left, right;
+        private final float dp;
+        Mini(Context c, int shape, Palette left, Palette right) {
+            super(c);
+            this.shape = shape; this.left = left; this.right = right;
+            dp = c.getResources().getDisplayMetrics().density;
+            line.setStyle(Paint.Style.STROKE);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        @Override protected void onDraw(Canvas g) {
+            float w = getWidth(), h = getHeight(), round = shape == Look.TAUPE ? 0 : w * 0.14f;
+            r.set(1, 1, w - 1, h - 1);
+            phone.reset();
+            phone.addRoundRect(r, round, round, android.graphics.Path.Direction.CW);
+            g.save();
+            g.clipPath(phone);
+            one(g, left, w, h);
+            if (right != left) { g.clipRect(w / 2, 0, w, h); one(g, right, w, h); }
+            g.restore();
+            line.setColor(left.edge);
+            line.setStrokeWidth(2 * dp);
+            g.drawRoundRect(r, round, round, line);
+        }
+        private void box(Canvas g, int colour, float a, float b, float c, float d, float round) { p.setColor(colour); r.set(a, b, c, d); g.drawRoundRect(r, round, round, p); }
+        private void edge(Canvas g, int colour, float round) { line.setColor(colour); line.setStrokeWidth(dp); g.drawRoundRect(r, round, round, line); }
+        private void one(Canvas g, Palette c, float w, float h) {
+            g.drawColor(c.bg);
+            float m = w * 0.1f, gap = w * 0.06f, half = (w - 2 * m - gap) / 2, round = w * 0.07f;
+            if (shape == Look.TAUPE) {
+                box(g, c.ink, m, h * 0.08f, w * 0.62f, h * 0.11f, 0);              // three lines of words
+                box(g, c.ink, m, h * 0.15f, w * 0.38f, h * 0.20f, 0);
+                box(g, c.ink, m, h * 0.24f, w * 0.80f, h * 0.27f, 0);
+                box(g, c.picked, m, h * 0.33f, w - m, h * 0.45f, 0); edge(g, c.edge, 0);
+                place(g, c, m, h * 0.53f, half, h * 0.13f, gap, 0);
+                for (int i = 0; i < 2; i++) { box(g, i == 0 ? c.picked : c.control, m, h * (0.74f + i * 0.12f), w - m, h * (0.83f + i * 0.12f), 0); edge(g, c.edge, 0); }
+                return;
+            }
+            if (shape == Look.BOLD) {
+                p.setShader(new android.graphics.LinearGradient(0, 0, w, h * 0.5f, c.heroA, c.heroB, android.graphics.Shader.TileMode.CLAMP));
+                r.set(0, -round * 2, w, h * 0.5f);
+                g.drawRoundRect(r, round * 2, round * 2, p);
+                p.setShader(null);
+                if (c == Palette.HIGH) edge(g, c.edge, round * 2);
+                float[] bars = {0.35f, 1f, 0.5f, 0.8f, 0.3f, 1f, 0.6f};
+                float slot = (w - 2 * m) / bars.length, tall = h * 0.17f, base = h * 0.29f;
+                for (int i = 0; i < bars.length; i++) box(g, c.heroInk, m + i * slot, base - tall * bars[i], m + (i + 0.62f) * slot, base, slot * 0.3f);
+                box(g, c.heroButton, m, h * 0.34f, w - m, h * 0.45f, h * 0.05f);
+                place(g, c, m, h * 0.56f, half, h * 0.16f, gap, round);
+                float q = (w - 2 * m - gap * 1.5f) / 4;
+                for (int i = 0; i < 4; i++) { float x = m + i * (q + gap / 2); box(g, i == 2 ? c.picked : c.control, x, h * 0.78f, x + q, h * 0.92f, round * 0.7f); edge(g, i == 2 ? c.pickedRing : c.edge, round * 0.7f); }
+            } else {
+                float big = w * 0.25f, y = h * 0.25f;
+                p.setColor(c.accent);
+                g.drawCircle(w / 2, y, big * 0.84f, p);
+                line.setColor(c.accent); line.setStrokeWidth(big * 0.07f);
+                g.drawCircle(w / 2, y, big, line);
+                line.setColor(c.accentInk); line.setStrokeWidth(big * 0.12f);
+                g.drawLine(w / 2, y - big * 0.42f, w / 2, y, line);
+                r.set(w / 2 - big * 0.38f, y - big * 0.36f, w / 2 + big * 0.38f, y + big * 0.4f);
+                g.drawArc(r, -52, 284, false, line);
+                place(g, c, m, h * 0.49f, half, h * 0.12f, gap, round);
+                box(g, c.card, m, h * 0.66f, w - m, h * 1.1f, round);
+                edge(g, c.edge, round);
+                for (int i = 0; i < 2; i++) { float x = m * 1.6f + i * (half - m * 0.6f + gap); box(g, i == 1 ? c.picked : c.control, x, h * 0.72f, x + half - m * 0.6f, h * 0.9f, round * 0.8f); edge(g, i == 1 ? c.pickedRing : c.edge, round * 0.8f); }
+            }
+        }
+        private void place(Canvas g, Palette c, float x, float y, float w, float h, float gap, float round) {
+            box(g, c.control, x, y, x + w, y + h, round); edge(g, c.edge, round);
+            box(g, c.picked, x + w + gap, y, x + 2 * w + gap, y + h, round); edge(g, c.pickedRing, round);
+        }
+    }
+
     /** Louder, as four dots that fill up. */
     static final class Dots extends View {
         private final Paint on = new Paint(Paint.ANTI_ALIAS_FLAG), off = new Paint(Paint.ANTI_ALIAS_FLAG);

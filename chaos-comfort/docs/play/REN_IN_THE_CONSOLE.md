@@ -1,6 +1,6 @@
 # 👆 What only Ren can do, in order
 
-1. **Pick the look** (the picture), and say whether the hearing chart goes in the Play version.
+1. **Say whether the hearing chart goes in the Play version.** (The looks are settled: all three, Bold first.)
 2. **Play Console → Create app.** Name "Chaos Comfort: Even Sound", App, Free. Free can't become paid later.
 3. **Test and release → App integrity → Play app signing → Change key**, and give Play a copy of the existing key. Before any release. The key file and password are needed here.
 4. **Put the privacy page on the web** (an arm can do this after a yes), then paste its address under App content → Privacy policy.

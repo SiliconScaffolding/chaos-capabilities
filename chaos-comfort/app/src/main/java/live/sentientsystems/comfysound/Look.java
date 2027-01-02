@@ -14,10 +14,12 @@ public final class Look {
     private Look() {}
     private static final String FILE = "screen";
 
-    /** Two shapes for the first screen. SOFT: a round button and calm cards. BOLD: a colourful panel and big pictures. */
-    public static final int SOFT = 0, BOLD = 1;
-    /** 👈 The one a new person sees. Ren picks; change this one word. */
-    public static final int FIRST = SOFT;
+    /** The shapes of the app. SOFT: a round button and calm cards. BOLD: a colourful panel and big pictures.
+     *  TAUPE (Ren, 2027-01-01: "for those who don't like fun (or need things not round with emoji)"): square, plain, still.
+     *  Same features in all three, never fewer. */
+    public static final int SOFT = 0, BOLD = 1, TAUPE = 2;
+    /** 👈 What people see until they choose (Ren, 2027-01-01: "What if we have soft and bold as options with light and dark?") */
+    public static final int FIRST = BOLD;
 
     public static final int LIKE_PHONE = 0, LIGHT = 1, DARK = 2, HIGH_CONTRAST = 3;
 
@@ -25,12 +27,15 @@ public final class Look {
     public static int shape(Context c) { return prefs(c).getInt("shape", FIRST); }
     public static int colours(Context c) { return prefs(c).getInt("colours", LIKE_PHONE); }
 
-    public static Palette palette(Context c) {
-        int want = colours(c);
+    public static Palette palette(Context c) { return palette(c, shape(c), colours(c)); }
+
+    /** The colours any choice WOULD give, so the little pictures can show it before it is picked. */
+    static Palette palette(Context c, int shape, int want) {
         if (want == HIGH_CONTRAST || (want == LIKE_PHONE && phoneWantsContrast(c))) return Palette.HIGH;
         boolean dark = want == DARK || (want == LIKE_PHONE
                 && (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
-        if (shape(c) == BOLD) return dark ? Palette.BOLD_DARK : Palette.BOLD_LIGHT;
+        if (shape == TAUPE) return dark ? Palette.TAUPE_DARK : Palette.TAUPE_LIGHT;
+        if (shape == BOLD) return dark ? Palette.BOLD_DARK : Palette.BOLD_LIGHT;
         return dark ? Palette.SOFT_DARK : Palette.SOFT_LIGHT;
     }
 

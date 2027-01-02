@@ -26,8 +26,9 @@ import android.widget.TextView;
  * 📱 MainActivity: the first screen. One big on/off, in plain words; then ears or speaker; then "even it out",
  * "louder" and "stay off". Everything with a number in it lives behind More (PageActivity).
  *
- * It can be dressed two ways (Look.java). Both are made of the same parts and say the same words:
+ * It can be dressed three ways (Look.java). All are made of the same parts and say the same words:
  *   SOFT: a big round button and calm cards         BOLD: a colourful panel, a big picture of the song, stairs
+ *   TAUPE: Soft's order, in square boxes and plain words (the "plain" parts of Screen.java)
  */
 public final class MainActivity extends Screen {
     /** Which place's settings are on the screen. null = follow the sound (the usual case). */
@@ -130,7 +131,7 @@ public final class MainActivity extends Screen {
         page.setPadding(side(), dp(10), side(), dp(28));
         LinearLayout top = row();
         top.addView(heading("Chaos Comfort", 22), share());
-        top.addView(round(R.drawable.ic_more, "More settings", c.bg, c.accent, c.bg, this::more));
+        top.addView(round(R.drawable.ic_more, "More", "More settings", c.bg, c.accent, c.bg, this::more));
         page.addView(top);
 
         Pictures.Power power = new Pictures.Power(this);
@@ -140,15 +141,27 @@ public final class MainActivity extends Screen {
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(172), dp(172));
         size.gravity = Gravity.CENTER_HORIZONTAL;
         size.topMargin = dp(6);
-        page.addView(power, size);
+        if (!plain) page.addView(power, size);
         TextView big = text("", 34, c.ink, true), sentence = text("", 18, c.soft, false);
         big.setGravity(Gravity.CENTER);
         sentence.setGravity(Gravity.CENTER);
         sentence.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(big, below(10));
         page.addView(sentence, below(2));
+        Button flat = quietButton("", this::press);
+        if (plain) {
+            big.setGravity(Gravity.START);
+            sentence.setGravity(Gravity.START);
+            flat.setTextSize(23);
+            flat.setMinHeight(dp(88));
+            page.addView(flat, below(14));
+        }
         refreshers.add(() -> {
             boolean on = words.state == Words.WORKING;
+            flat.setText(words.button);
+            flat.setContentDescription("Chaos Comfort: " + words.big + ". " + words.button);
+            flat.setTextColor(on ? c.pickedInk : c.ink);
+            flat.setBackground(pressable(box(on ? c.picked : c.control, 0, c.edge, 2), c.ink));
             power.show(on, on ? c.accent : c.control, on ? c.accent : words.state >= Words.STUCK ? c.warn : c.edge, on ? c.accentInk : c.ink);
             power.setContentDescription("Chaos Comfort: " + words.big + ". " + words.button);
             big.setText(words.big);
@@ -169,17 +182,19 @@ public final class MainActivity extends Screen {
         LinearLayout louder = card();
         louder.addView(heading("Louder", 21));
         louder.addView(text("For when the volume buttons run out.", 16, c.soft, false));
-        LinearLayout r = row();
-        r.addView(round(R.drawable.ic_minus, "Quieter", c.control, c.ink, c.edge, () -> louder(-1)));
+        boolean stacked = plain && !roomy(360);
+        LinearLayout r = stacked ? column() : row();
+        r.addView(round(R.drawable.ic_minus, "Quieter", "Quieter", c.control, c.ink, c.edge, () -> louder(-1)));
         LinearLayout middle = column();
         Pictures.Dots dots = new Pictures.Dots(this);
         TextView count = text("", 17, c.ink, true);
         count.setGravity(Gravity.CENTER);
         count.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        middle.addView(dots, new LinearLayout.LayoutParams(-1, dp(26)));
+        if (!plain) middle.addView(dots, new LinearLayout.LayoutParams(-1, dp(26)));
         middle.addView(count, below(4));
-        r.addView(middle, share());
-        r.addView(round(R.drawable.ic_plus, "Louder", c.control, c.ink, c.edge, () -> louder(1)));
+        r.addView(middle, stacked ? wide() : share());
+        r.addView(round(R.drawable.ic_plus, "Louder", "Louder", c.control, c.ink, c.edge, () -> louder(1)));
+        if (stacked) { r.getChildAt(0).setLayoutParams(wide()); r.getChildAt(2).setLayoutParams(below(8)); }
         louder.addView(r, below(12));
         refreshers.add(() -> {
             int n = settings().louder();
@@ -207,7 +222,7 @@ public final class MainActivity extends Screen {
         TextView name = text("Chaos Comfort", 20, c.heroInk, true);
         name.setAccessibilityHeading(true);
         top.addView(name, share());
-        top.addView(round(R.drawable.ic_more, "More settings", 0, c.heroInk, 0, this::more));
+        top.addView(round(R.drawable.ic_more, "More", "More settings", 0, c.heroInk, 0, this::more));
         hero.addView(top);
         TextView big = text("", 46, c.heroInk, true), sentence = text("", 18, c.heroInk, false);
         sentence.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -291,10 +306,11 @@ public final class MainActivity extends Screen {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(bigPictures ? 52 : 30), dp(bigPictures ? 52 : 30));
             android.widget.ImageView art = icon(i == 0 ? R.drawable.ic_ears : R.drawable.ic_speaker, c.ink, bigPictures ? 52 : 30);
             art.setLayoutParams(p);
-            one.with(art).with(name).with(here);
+            if (!plain) one.with(art);
+            one.with(name).with(here);
             refreshers.add(() -> {
                 one.show(showing() == r);
-                here.setText(inUse == r ? "● Sound is here" : "○ Not in use");
+                here.setText((plain ? "" : inUse == r ? "● " : "○ ") + (inUse == r ? "Sound is here" : "Not in use"));
                 one.setContentDescription(says + ". " + (inUse == r ? "The sound is going here now." : "Not in use right now."));
             });
             LinearLayout.LayoutParams lp = beside ? share() : wide();
@@ -329,7 +345,13 @@ public final class MainActivity extends Screen {
             name.setGravity(Gravity.CENTER);
             name.setPadding(0, dp(8), 0, 0);
             if (perRow == 4) one.setPadding(dp(2), dp(12), dp(2), dp(10));
-            one.with(art).with(name).with(one.tick);
+            if (!plain) one.with(art);
+            else {   // just the word, with room for the tick beside it
+                one.setOrientation(LinearLayout.HORIZONTAL);
+                name.setPadding(dp(24), 0, 0, 0);
+                name.setLayoutParams(share());
+            }
+            one.with(name).with(one.tick);
             one.onPaint = () -> art.show(which, one.picked ? c.pickedInk : c.soft, lifted(one.picked));
             refreshers.add(() -> one.show(Words.evenChoice(settings()) == which));
             LinearLayout.LayoutParams lp = share();
