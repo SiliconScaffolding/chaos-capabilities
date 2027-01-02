@@ -85,6 +85,9 @@ public final class PageActivity extends Screen {
         if (BuildConfig.CHART) page.addView(door(R.drawable.ic_chart, "Hearing chart", "Shape the tone with numbers you already have", () -> open(this, CHART)), below(10));
         page.addView(door(R.drawable.ic_hand, "Stay off", "What it caught, and video app updates", () -> open(this, StayOff.ready(this) ? STAY_OFF : STAY_OFF_ASK)), below(10));
         page.addView(door(R.drawable.ic_awake, "Keep it on", "Stop the phone putting this app to sleep", () -> open(this, AWAKE)), below(10));
+        android.appwidget.AppWidgetManager home = getSystemService(android.appwidget.AppWidgetManager.class);
+        if (home != null && home.isRequestPinAppWidgetSupported()) page.addView(door(R.drawable.ic_plus, "Home screen widget", "On, off and louder without opening the app",
+                () -> home.requestPinAppWidget(new ComponentName(this, ComfortWidget.class), null, null)), below(10));
         page.addView(door(R.drawable.ic_walk, "Show me around again", "The three first screens", () -> startActivity(new Intent(this, WelcomeActivity.class))), below(10));
         page.addView(door(R.drawable.ic_info, "How it works", "What it does, what it can't, and the version", () -> open(this, ABOUT)), below(10));
         page.addView(door(R.drawable.ic_lock, "Privacy policy", "Short: nothing leaves your phone", () -> open(this, PRIVACY)), below(10));

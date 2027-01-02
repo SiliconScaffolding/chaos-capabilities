@@ -65,6 +65,25 @@ public class PaletteTest {
         }
     }
 
+    /** 🏠 The widget, in every look and every state. */
+    @Test public void widgetCanBeReadAndFound() {
+        for (int i = 0; i < ALL.length; i++) for (boolean bold : new boolean[]{true, false}) for (int state = 0; state <= Words.REFUSED; state++) {
+            if (bold != (ALL[i] == Palette.BOLD_DARK || ALL[i] == Palette.BOLD_LIGHT) && ALL[i] != Palette.HIGH) continue;
+            WidgetColours w = new WidgetColours(ALL[i], bold, state);
+            String n = "widget, " + NAMES[i] + ": ";
+            for (int behind : new int[]{w.back, w.fade, Screen.mix(w.back, w.fade, 0.5f)}) {
+                atLeast(4.5, n + "words", w.ink, behind);
+                atLeast(4.5, n + "quiet words", w.soft, behind);
+                atLeast(4.5, n + "the big word", w.state, behind);
+                atLeast(3, n + "button edge", w.edge, behind);
+                atLeast(3, n + "chosen button", w.pickedEdge, behind);
+                if (bold) atLeast(4.5, n + "button words on the panel", w.faceInk, behind);
+            }
+            if (!bold) atLeast(4.5, n + "button words", w.faceInk, w.face);
+            atLeast(4.5, n + "chosen words", w.pickedInk, w.picked);
+        }
+    }
+
     @Test public void highContrastReallyIs() {
         atLeast(15, "high contrast words", Palette.HIGH.ink, Palette.HIGH.bg);
         atLeast(15, "high contrast quiet words", Palette.HIGH.soft, Palette.HIGH.card);

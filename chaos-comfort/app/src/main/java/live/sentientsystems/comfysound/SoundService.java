@@ -41,6 +41,8 @@ import android.util.Log;
  */
 public final class SoundService extends Service {
     public static final String ACTION_APPLY = "live.sentientsystems.comfysound.APPLY";
+    /** From the widget's own "Turn on": the person asked, so the saved switch goes on too. */
+    public static final String ACTION_ON    = "live.sentientsystems.comfysound.ON";
     public static final String ACTION_OFF   = "live.sentientsystems.comfysound.OFF";
     /** Broadcast (inside this app only) whenever the state changes, so the screen can redraw. */
     public static final String ACTION_STATE = "live.sentientsystems.comfysound.STATE";
@@ -57,6 +59,9 @@ public final class SoundService extends Service {
     private static volatile int putBack = 0;   // times we re-attached since the service started
 
     public static boolean isRunning() { return ENGINE.isRunning(); }
+    private static volatile boolean alive = false;
+    /** Is this service up at all, working or still trying? (isRunning = the sound effect is really on) */
+    public static boolean isAlive() { return alive; }
     public static String lastProblem() { return lastProblem; }
     /** How many times the phone took the effect away and we put it back (shown on the screen). */
     public static int putBackCount() { return putBack; }
@@ -68,6 +73,7 @@ public final class SoundService extends Service {
     private final Runnable watchdog = new Runnable() {
         @Override public void run() {
             if (!Settings.load(SoundService.this).on) return;
+            ComfortWidget.checkOnMeSoon(SoundService.this);
             if (!ENGINE.isRunning()) putItBack("watchdog: the effect was not working");
             else followTheSound("watchdog");
             main.postDelayed(this, WATCH_EVERY_MS);
@@ -118,6 +124,7 @@ public final class SoundService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        alive = true;
         Log.i(TAG, "service created (pid " + android.os.Process.myPid() + ")");
         ENGINE.setWatcher(why -> main.post(() -> {
             Log.w(TAG, "effect lost: " + why);
@@ -137,7 +144,8 @@ public final class SoundService extends Service {
         if (intent == null) Log.w(TAG, "restarted by Android after the app was cleared out (START_STICKY)");
         String action = intent == null ? ACTION_APPLY : intent.getAction();
         Settings s = Settings.load(this);
-        if (ACTION_OFF.equals(action)) { s.on = false; s.save(this); }
+        if (ACTION_OFF.equals(action)) { Log.i(TAG, "turned off from the notification"); s.on = false; s.save(this); }
+        if (ACTION_ON.equals(action)) { Log.i(TAG, "turned on from the widget"); s.on = true; s.save(this); }
 
         if (!s.on) {
             stopWatching();
@@ -169,8 +177,12 @@ public final class SoundService extends Service {
         super.onTaskRemoved(rootIntent);
     }
 
+    /** the phone went from light to dark or back: the widget may be wearing the phone's choice */
+    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); ComfortWidget.refresh(this); }
+
     @Override public void onDestroy() {
         Log.w(TAG, "service destroyed");
+        alive = false;
         stopWatching();
         ENGINE.release();
         tellTheScreen();
@@ -256,6 +268,7 @@ public final class SoundService extends Service {
 
     private void tellTheScreen() {
         sendBroadcast(new Intent(ACTION_STATE).setPackage(getPackageName()));
+        ComfortWidget.refresh(this);
     }
 
     private void showRunningNote() {

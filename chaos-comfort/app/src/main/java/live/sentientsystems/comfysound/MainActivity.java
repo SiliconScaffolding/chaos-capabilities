@@ -112,6 +112,7 @@ public final class MainActivity extends Screen {
         Settings s = Settings.load(this);
         if (words != null && words.state == Words.STUCK) { waited = false; SoundService.requestApply(this); refresh(); return; }
         boolean on = !s.on;
+        android.util.Log.i("ChaosComfort", "turned " + (on ? "on" : "off") + " by the big button");
         change(inUse, x -> x.on = on);
         // the "it's on" note needs Android's permission (Android 13 and up). Asked once, at the moment it means something.
         if (on && Build.VERSION.SDK_INT >= 33 && !Look.prefs(this).getBoolean("askedNote", false)

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- clear to solid: the second colour of the Bold panel, laid over the first -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:angle="0" android:startColor="#00FFFFFF" android:endColor="#FFFFFFFF" /><corners android:radius="28dp" /></shape>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- one row: the word, the button, quieter and louder -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_back" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/w_fade" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/w_edge" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
+        <LinearLayout android:id="@+id/w_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="4" android:orientation="vertical" android:gravity="center_vertical">
+            <TextView android:id="@+id/w_name" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2" android:gravity="bottom" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="13sp" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/w_state" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3" android:gravity="center_vertical" android:textStyle="bold" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="22sp" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="8dp" android:layout_height="8dp" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="4">
+            <ImageView android:id="@+id/w_power_fill" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/w_power_line" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+            <Button android:id="@+id/w_power" style="@style/WidgetButton" android:autoSizeMaxTextSize="20sp" android:maxLines="1" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="8dp" android:layout_height="8dp" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="9" android:baselineAligned="false">
+            <FrameLayout android:layout_width="48dp" android:layout_height="match_parent">
+                <ImageView android:id="@+id/w_less_fill" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/w_less_line" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <Button android:id="@+id/w_less" style="@style/WidgetButton" android:autoSizeMaxTextSize="26sp" android:maxLines="1" />
+            </FrameLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="3" android:orientation="vertical" android:gravity="center">
+                <TextView android:id="@+id/w_where" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="bottom|center_horizontal" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="14sp" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/w_step" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="top|center_horizontal" android:textStyle="bold" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8dp" android:autoSizeMaxTextSize="18sp" />
+            </LinearLayout>
+            <FrameLayout android:layout_width="48dp" android:layout_height="match_parent">
+                <ImageView android:id="@+id/w_more_fill" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/w_more_line" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+                <Button android:id="@+id/w_more" style="@style/WidgetButton" android:autoSizeMaxTextSize="26sp" android:maxLines="1" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+</FrameLayout>

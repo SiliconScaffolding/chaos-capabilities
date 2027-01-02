@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 5 wide by 1 tall to start with; it can be stretched, and at 5 by 3 it shows everything -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="270dp" android:minHeight="48dp"
+    android:targetCellWidth="5" android:targetCellHeight="1"
+    android:minResizeWidth="270dp" android:minResizeHeight="48dp"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="1800000"
+    android:description="@string/widget_about"
+    android:previewImage="@drawable/widget_preview"
+    android:initialLayout="@layout/widget_row" />

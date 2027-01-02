@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><!-- the see-through fill has to be said out loud: a tinted shape without one gets painted solid --><solid android:color="#00FFFFFF" /><stroke android:width="2dp" android:color="#FFFFFF" /><corners android:radius="22dp" /></shape>

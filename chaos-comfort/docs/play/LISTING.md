@@ -1,4 +1,4 @@
-# 🛍️ Play listing, draft (Chaos Comfort 0.9.1)
+# 🛍️ Play listing, draft (Chaos Comfort 0.10)
 
 Nothing here is published. Limits checked 2027-01-01: title 30, short 80, full 4,000 characters; no emoji in the title.
 
@@ -25,6 +25,9 @@ What sounds good in earbuds is often wrong for the phone's speaker. Each keeps i
 
 A LITTLE LOUDER
 Four small steps for when the volume buttons run out. They rise slowly, and they stop at a firm end. Louder for longer is harder on ears, so use the lowest step that works.
+
+ON YOUR HOME SCREEN
+A widget turns it on or off, quieter or louder, without opening the app. Make it taller for more.
 
 STAY OFF (optional)
 Does your music start by itself after a call, or when you get in the car? If it was off before, Stay off keeps it off after.

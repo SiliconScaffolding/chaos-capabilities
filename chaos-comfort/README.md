@@ -41,6 +41,18 @@ There is no internet permission and no microphone permission. Nothing leaves the
 - **No silent failure.** If the phone refuses the effect, the app switches itself off and shows the reason. The status line always says whether it is really working.
 - **One tap off** from the notification, without opening the app.
 
+## 🏠 0.10: a home-screen widget
+
+Ren, 2027-01-01: *"Should COMFORT have a widget too? PROBABLY."*
+
+- **One row:** the word (On, Off, Not running), a button that says what it will do, and quieter / louder with the step. **Two rows and up:** Even it out as well. **Three rows:** the same with room around it. It starts at 5 wide by 1 tall and can be stretched.
+- Tap the name to open the app. Louder and Even it out change whichever place the sound is going, ears or speaker, and it says which.
+- **It may only say On when it is.** What it shows comes from the running effect, not the saved switch. The service redraws it on every change; if the phone kills the app, a small alarm redraws it, usually within a minute or two of the phone being awake. (`ComfortWidget.java` has the whole story.)
+- It wears the chosen look and colours. Nothing from the hearing chart is ever on it: other people can see a home screen.
+- Put it there from More, Home screen widget, or the usual way.
+- Somebody who has never opened the app gets the short walk first when they tap Turn on.
+- **Undo:** `ChaosComfort_v0.9.1-undo_vc14.apk` is 0.9.1 exactly, with a higher number. The widget disappears with it. The next version has to be 15 or more.
+
 ## 👗 0.9.1: three looks
 
 Ren, 2027-01-01: *"What if we have soft and bold as options with light and dark?"* and then *"Taupe for those who don't like fun (or need things not round with emoji)."*
@@ -49,7 +61,7 @@ Ren, 2027-01-01: *"What if we have soft and bold as options with light and dark?
 - Pick one under **More, Looks** (the button at the top of the first screen), or on the second screen of the first walk. The little pictures are drawn live from the real colours.
 - **Taupe** has square corners, no pictures, no gradients, no ripple, strong borders, words instead of symbols, an inverted chosen button and a thick focus ring. Same features as the others. Its colours come from `chaos-themes` (`rooms/taupe.json` and `rooms/taupe-dark.json`; `Palette.java` says which commits). `PaletteTest` prints what every pair measures.
 - A look you picked in 0.9 stays. Changing looks writes to its own little file and never talks to the sound.
-- **Undo:** `ChaosComfort_v0.8-undo_vc12.apk` is 0.8 exactly, with a higher number so a phone will take it. The next version has to be 13 or more.
+- **Undo:** `ChaosComfort_v0.8-undo_vc12.apk` is 0.8 exactly, with a higher number so a phone will take it.
 
 ## 💜 What changed in 0.9: prettier, easier, and ready for Google Play
 
@@ -127,6 +139,7 @@ Tested 2026-12-30 on an emulator with a pretend car (`fakecar/`): music that sta
 - `app/src/main/java/.../PageActivity.java`: everything behind More; `WelcomeActivity.java`: the short walk
 - `app/src/main/java/.../Screen.java`, `Pictures.java`: the parts every screen is made from
 - `app/src/main/java/.../Palette.java`, `Look.java`: the colours (contrast is tested) and which look is on
+- `app/src/main/java/.../ComfortWidget.java`, `WidgetColours.java`: the home-screen widget
 - `app/src/main/java/.../Words.java`: the big word and its sentence (tested: it only says On when it is)
 - `app/src/test/.../ComfyMathsTest.java`: the safety promises as tests
 

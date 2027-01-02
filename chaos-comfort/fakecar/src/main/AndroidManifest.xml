@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <application android:label="Fake Car"><activity android:name=".Car" android:exported="true" android:launchMode="singleTask">
+    <queries><package android:name="live.sentientsystems.comfysound" /></queries>
+    <application android:label="Fake Car"><activity android:name=".Shelf" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" /><activity android:name=".Car" android:exported="true" android:launchMode="singleTask">
         <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter></activity></application>
 </manifest>

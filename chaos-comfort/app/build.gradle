@@ -14,8 +14,8 @@ android {
         applicationId 'live.sentientsystems.comfysound'
         minSdk 28          // Android 9: the first version with the sound effect this app is built on
         targetSdk 36
-        versionCode 11     // 12 is 0.8-undo, so the next version has to be 13 or more
-        versionName '0.9.1'
+        versionCode 13     // 14 is 0.9.1-undo, so the next version has to be 15 or more
+        versionName '0.10'
         // 📈 the hearing chart page. -Pchart=false builds the app without it (docs/play/CONSOLE_ANSWERS.md says why)
         buildConfigField 'boolean', 'CHART', (project.findProperty('chart') ?: 'true').toString()
     }

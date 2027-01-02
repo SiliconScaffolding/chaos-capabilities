@@ -310,6 +310,7 @@ abstract class Screen extends Activity {
             if (Look.prefs(this).getInt(key, key.equals("shape") ? Look.FIRST : Look.LIKE_PHONE) == value && Look.prefs(this).contains(key)) return;
             boolean redraw = !picked;
             Look.prefs(this).edit().putInt(key, value).apply();
+            ComfortWidget.refresh(this);   // it wears the same look
             if (redraw) recreate();
         });
         picture.setLayoutParams(new LinearLayout.LayoutParams(dp(wideDp), dp(wideDp * 1.5f)));

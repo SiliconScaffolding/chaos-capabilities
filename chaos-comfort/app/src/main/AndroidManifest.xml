@@ -46,6 +46,11 @@
         </activity>
         <activity android:name=".WelcomeActivity" android:exported="false" />
         <activity android:name=".PageActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <!-- 🏠 the home-screen widget. Not open to other apps: Android itself, and the widget's own buttons, can still reach it -->
+        <receiver android:name=".ComfortWidget" android:exported="false" android:label="Chaos Comfort">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
         <receiver android:name=".ComeBackOn" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
